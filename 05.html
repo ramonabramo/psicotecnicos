@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Psicotécnico con IA: Razonamiento Visual</title>
+    <!-- Tailwind CSS para diseño moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Marked para renderizar Markdown en las respuestas de la IA -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* Estilos personalizados */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Gráficos SVG */
+        .domino-dot {
+            fill: #1f2937;
+        }
+
+        .shape-stroke {
+            stroke: #1f2937;
+            stroke-width: 2.5;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .shape-fill {
+            fill: #1f2937;
+            stroke: none;
+        }
+
+        /* Sombras interactivas (solo pantalla) */
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card-shadow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Markdown Styles dentro de los globos de IA */
+        .prose p {
+            margin-bottom: 0.5em;
+        }
+
+        .prose strong {
+            color: #4f46e5;
+        }
+
+        /* --- ESTILOS DE IMPRESIÓN --- */
+        @media print {
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .card-shadow {
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+                break-inside: avoid;
+            }
+
+            .print-break-before {
+                page-break-before: always;
+            }
+
+            .print-hidden {
+                display: none;
+            }
+
+            #quiz-container {
+                max-width: 100% !important;
+            }
+
+            button {
+                border: 1px solid #000 !important;
+                background: none !important;
+            }
+
+            h1 {
+                color: black !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-20 print:bg-white print:pb-0">
+
+    <!-- Header -->
+    <header
+        class="bg-slate-800 text-white p-6 shadow-lg mb-8 sticky top-0 z-50 print:static print:bg-white print:text-black print:shadow-none print:border-b-2 print:border-black">
+        <div class="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
+                    Psicotécnico Visual
+                    <span class="bg-indigo-500 text-xs px-2 py-1 rounded-full uppercase tracking-wider font-bold">con
+                        Gemini IA ✨</span>
+                </h1>
+                <p class="text-slate-400 text-sm mt-1 print:text-slate-600">10 Preguntas de Dominó y Matrices</p>
+            </div>
+
+            <div class="flex gap-4 items-center flex-wrap justify-center">
+                <!-- Config API Key (Ahora indica si está guardada) -->
+                <button id="config-btn" onclick="configureApiKey()"
+                    class="no-print text-sm bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded transition-colors flex items-center gap-2">
+                    <span id="key-status" class="w-2 h-2 rounded-full bg-red-400"></span>
+                    Configurar API
+                </button>
+
+                <!-- Botón de Imprimir -->
+                <button onclick="window.print()"
+                    class="no-print flex items-center gap-2 bg-white text-slate-800 px-4 py-2 rounded-lg font-bold hover:bg-slate-200 transition-colors shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                        </path>
+                    </svg>
+                    Imprimir
+                </button>
+
+                <div id="score-badge" class="no-print bg-blue-600 px-4 py-2 rounded-full font-bold shadow-md hidden">
+                    0 / 10
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-3xl mx-auto px-4 space-y-8 print:max-w-full print:px-0">
+
+        <!-- Contenedor del Test -->
+        <div id="quiz-container" class="space-y-8">
+            <div class="text-center py-20 no-print">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-800 mx-auto"></div>
+                <p class="mt-4 text-slate-600">Generando test...</p>
+            </div>
+        </div>
+
+        <!-- Sección de Soluciones (Solo visible al imprimir) -->
+        <div id="solutions-section" class="hidden print:block print-break-before">
+            <h2 class="text-2xl font-bold mb-6 border-b-2 border-black pb-2">Solucionario y Explicaciones</h2>
+            <div id="solutions-list" class="grid grid-cols-1 gap-4">
+                <!-- Se llenará con JS -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Final (Solo pantalla) -->
+    <div id="final-modal"
+        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4 no-print">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full shadow-2xl text-center transform scale-95 transition-transform duration-300"
+            id="modal-content">
+            <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold mb-2">¡Test Completado!</h2>
+            <div class="text-4xl font-black text-slate-800 mb-6" id="final-score">0/10</div>
+            <p id="final-message" class="mb-6 text-sm font-medium text-slate-500"></p>
+            <button onclick="location.reload()"
+                class="w-full bg-slate-800 text-white py-3 rounded-lg font-bold hover:bg-slate-700 transition-colors">Intentar
+                de nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        let apiKey = localStorage.getItem("gemini_api_key") || ""; // Cargar del navegador al iniciar
+
+        // Al cargar la página, actualizamos el indicador visual
+        document.addEventListener('DOMContentLoaded', () => {
+            updateKeyStatus();
+        });
+
+        function updateKeyStatus() {
+            const statusDot = document.getElementById('key-status');
+            const configBtn = document.getElementById('config-btn');
+
+            if (apiKey && apiKey.startsWith("AIza")) {
+                statusDot.classList.remove('bg-red-400');
+                statusDot.classList.add('bg-green-400');
+                configBtn.title = "API Key configurada y guardada";
+            } else {
+                statusDot.classList.remove('bg-green-400');
+                statusDot.classList.add('bg-red-400');
+                configBtn.title = "API Key no configurada";
+            }
+        }
+
+        // --- GEMINI API INTEGRATION ---
+
+        async function configureApiKey() {
+            // Si ya existe, preguntamos si quiere cambiarla
+            let placeholder = apiKey ? "Oculta por seguridad (ya tienes una guardada)" : "";
+
+            const key = prompt("Introduce tu Gemini API Key de Google (se guardará en tu navegador):", "");
+
+            if (key) {
+                if (key.trim().startsWith("AIza")) {
+                    apiKey = key.trim();
+                    localStorage.setItem("gemini_api_key", apiKey); // GUARDAR EN NAVEGADOR
+                    alert("✅ API Key guardada en este navegador. No tendrás que volver a introducirla.");
+                    updateKeyStatus();
+                } else {
+                    alert("⚠️ La clave no parece válida (debe empezar por 'AIza'). Inténtalo de nuevo.");
+                }
+            } else if (key === "") {
+                // Si el usuario lo deja en blanco voluntariamente, borramos
+                if (confirm("¿Quieres borrar la API Key guardada?")) {
+                    apiKey = "";
+                    localStorage.removeItem("gemini_api_key");
+                    updateKeyStatus();
+                    alert("🗑️ API Key eliminada.");
+                }
+            }
+        }
+
+        async function callGemini(promptText) {
+            if (!apiKey) {
+                configureApiKey();
+                if (!apiKey) return "⚠️ Necesitas una API Key para usar la IA.";
+            }
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }]
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`Error API: ${response.status}`);
+
+                const data = await response.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text || "No se pudo obtener respuesta.";
+            } catch (error) {
+                console.error(error);
+                return "Hubo un error al conectar con Gemini. Verifica tu API Key.";
+            }
+        }
+
+        async function getAIHint(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin inline-block mr-2">✨</span> Pensando...`;
+            output.classList.remove('hidden');
+            output.innerHTML = "<em>Consultando a la IA...</em>";
+
+            // Prompt Engineering para Pista
+            const prompt = `
+                Actúa como un profesor experto en test psicotécnicos.
+                El alumno está intentando resolver este ejercicio:
+                Título: "${question.title}"
+                Tipo: ${question.type}
+                Secuencia/Datos: ${JSON.stringify(question.sequence || question.visualData)}
+                Lógica oculta (NO LA REVELES, SOLO ÚSALA): ${question.explanation}
+                
+                TAREA: Dame una pista breve, sutil e inteligente en español. 
+                NO des la respuesta directa. 
+                Guíale hacia el patrón (ej: "Fíjate si los números suben o bajan", "Mira las filas por separado").
+                Usa emojis para hacerlo amigable.
+            `;
+
+            const response = await callGemini(prompt);
+            output.innerHTML = marked.parse(response);
+            btn.innerHTML = `✨ Pista IA`;
+            btn.disabled = false;
+        }
+
+        async function getAIAnalysis(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin inline-block mr-2">🧠</span> Analizando...`;
+            output.classList.remove('hidden');
+            output.innerHTML = "<em>Generando explicación personalizada...</em>";
+
+            // Prompt Engineering para Explicación
+            const prompt = `
+                Actúa como un tutor amable. El alumno acaba de ver la respuesta de este ejercicio psicotécnico.
+                Pregunta: "${question.title}"
+                Lógica correcta: ${question.explanation}
+                
+                TAREA: Explica paso a paso y con mucha claridad por qué esa es la solución.
+                Usa un tono didáctico, sencillo y motivador.
+                Si es una serie numérica, explica las operaciones.
+                Si es visual, describe los movimientos.
+                Responde en español usando formato Markdown.
+            `;
+
+            const response = await callGemini(prompt);
+            output.innerHTML = marked.parse(response);
+            btn.innerHTML = `✨ Explicación Detallada`;
+            btn.disabled = false;
+        }
+
+
+        // --- FUNCIONES GRÁFICAS (SVG) ---
+        function createDominoSVG(topVal, bottomVal, width = 60, height = 120) {
+            const svg = document.createElementNS(SVG_NS, "svg");
+            svg.setAttribute("width", width);
+            svg.setAttribute("height", height);
+            svg.setAttribute("viewBox", "0 0 60 120");
+            svg.classList.add("inline-block", "mx-1", "shadow-sm", "rounded", "print:shadow-none", "print:border", "print:border-black");
+
+            const rect = document.createElementNS(SVG_NS, "rect");
+            rect.setAttribute("width", "60"); rect.setAttribute("height", "120");
+            rect.setAttribute("fill", "white"); rect.setAttribute("stroke", "black");
+            rect.setAttribute("stroke-width", "2"); rect.setAttribute("rx", "4");
+            svg.appendChild(rect);
+
+            const line = document.createElementNS(SVG_NS, "line");
+            line.setAttribute("x1", "0"); line.setAttribute("y1", "60");
+            line.setAttribute("x2", "60"); line.setAttribute("y2", "60");
+            line.setAttribute("stroke", "black"); line.setAttribute("stroke-width", "1");
+            svg.appendChild(line);
+
+            drawDots(svg, topVal, 30, 30);
+            drawDots(svg, bottomVal, 30, 90);
+            return svg;
+        }
+
+        function drawDots(svg, val, cx, cy) {
+            if (val === '?') {
+                const text = document.createElementNS(SVG_NS, "text");
+                text.setAttribute("x", cx); text.setAttribute("y", cy + 8);
+                text.setAttribute("text-anchor", "middle"); text.setAttribute("font-size", "40");
+                text.setAttribute("font-weight", "bold"); text.setAttribute("fill", "#dc2626");
+                text.classList.add("print:fill-black");
+                text.textContent = "?";
+                svg.appendChild(text);
+                return;
+            }
+            const r = 5; const d = 16; const positions = [];
+            if (val === 1) positions.push([0, 0]);
+            if (val === 2) positions.push([-d, -d], [d, d]);
+            if (val === 3) positions.push([-d, -d], [0, 0], [d, d]);
+            if (val === 4) positions.push([-d, -d], [d, -d], [-d, d], [d, d]);
+            if (val === 5) positions.push([-d, -d], [d, -d], [0, 0], [-d, d], [d, d]);
+            if (val === 6) positions.push([-d, -d], [d, -d], [-d, 0], [d, 0], [-d, d], [d, d]);
+
+            positions.forEach(pos => {
+                const circle = document.createElementNS(SVG_NS, "circle");
+                circle.setAttribute("cx", cx + pos[0]); circle.setAttribute("cy", cy + pos[1]);
+                circle.setAttribute("r", r); circle.classList.add("domino-dot");
+                svg.appendChild(circle);
+            });
+        }
+
+        function createShapeSVG(type, size = 60) {
+            const svg = document.createElementNS(SVG_NS, "svg");
+            svg.setAttribute("width", size); svg.setAttribute("height", size);
+            svg.setAttribute("viewBox", "0 0 100 100");
+            svg.classList.add("inline-block", "mx-auto");
+
+            if (type === 'circle') {
+                const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx", "50"); c.setAttribute("cy", "50"); c.setAttribute("r", "40"); c.classList.add("shape-stroke"); svg.appendChild(c);
+            } else if (type === 'square') {
+                const r = document.createElementNS(SVG_NS, "rect"); r.setAttribute("x", "10"); r.setAttribute("y", "10"); r.setAttribute("width", "80"); r.setAttribute("height", "80"); r.classList.add("shape-stroke"); svg.appendChild(r);
+            } else if (type === 'triangle') {
+                const p = document.createElementNS(SVG_NS, "polygon"); p.setAttribute("points", "50,10 90,90 10,90"); p.classList.add("shape-stroke"); svg.appendChild(p);
+            } else if (type === 'plus') {
+                const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M50 10 V90 M10 50 H90"); p.classList.add("shape-stroke"); svg.appendChild(p);
+            } else if (type === 'x') {
+                const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M15 15 L85 85 M85 15 L15 85"); p.classList.add("shape-stroke"); svg.appendChild(p);
+            } else if (type === 'arrow_up') {
+                const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M50 10 L90 50 M50 10 L10 50 M50 10 V90"); p.classList.add("shape-stroke"); svg.appendChild(p);
+            } else if (type === 'arrow_right') {
+                const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M90 50 L50 90 M90 50 L50 10 M90 50 H10"); p.classList.add("shape-stroke"); svg.appendChild(p);
+            } else if (type === 'arrow_down') {
+                const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M50 90 L10 50 M50 90 L90 50 M50 90 V10"); p.classList.add("shape-stroke"); svg.appendChild(p);
+            } else if (type === 'arrow_left') {
+                const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M10 50 L50 10 M10 50 L50 90 M10 50 H90"); p.classList.add("shape-stroke"); svg.appendChild(p);
+            } else if (type === 'dot') {
+                const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx", "50"); c.setAttribute("cy", "50"); c.setAttribute("r", "15"); c.classList.add("shape-fill"); svg.appendChild(c);
+            } else if (type === '?') {
+                const t = document.createElementNS(SVG_NS, "text"); t.setAttribute("x", "50"); t.setAttribute("y", "70"); t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", "60"); t.setAttribute("fill", "#dc2626"); t.classList.add("print:fill-black"); t.textContent = "?"; svg.appendChild(t);
+            } else if (type === 'circle_dot') {
+                const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx", "50"); c.setAttribute("cy", "50"); c.setAttribute("r", "40"); c.classList.add("shape-stroke");
+                const d = document.createElementNS(SVG_NS, "circle"); d.setAttribute("cx", "50"); d.setAttribute("cy", "50"); d.setAttribute("r", "15"); d.classList.add("shape-fill"); svg.appendChild(c); svg.appendChild(d);
+            }
+            return svg;
+        }
+
+        // --- DATOS ---
+        const questions = [
+            { id: 1, type: 'domino', title: 'Serie Progresiva', sequence: [[1, 6], [2, 5], [3, 4], [4, 3]], target: ['?', '?'], options: [{ val: [5, 3], correct: false }, { val: [5, 2], correct: true }, { val: [6, 2], correct: false }, { val: [4, 2], correct: false }], explanation: "Arriba suma 1 (1, 2, 3, 4 → 5). Abajo resta 1 (6, 5, 4, 3 → 2)." },
+            { id: 2, type: 'domino', title: 'Cuenta atrás de dobles', sequence: [[6, 6], [5, 5], [4, 4], [3, 3]], target: ['?', '?'], options: [{ val: [1, 1], correct: false }, { val: [2, 3], correct: false }, { val: [2, 2], correct: true }, { val: [3, 2], correct: false }], explanation: "Es una serie descendente de fichas dobles: 6|6, 5|5, 4|4, 3|3, sigue 2|2." },
+            { id: 3, type: 'domino', title: 'Suma Constante (7)', sequence: [[6, 1], [5, 2], [4, 3]], target: ['?', '?'], options: [{ val: [3, 3], correct: false }, { val: [3, 4], correct: true }, { val: [2, 5], correct: false }, { val: [4, 4], correct: false }], explanation: "Todas las fichas suman 7 puntos (6+1=7, 5+2=7...). Además, arriba baja (6,5,4→3) y abajo sube (1,2,3→4)." },
+            { id: 4, type: 'domino', title: 'Serie Alterna', sequence: [[0, 0], [1, 1], [0, 0], [2, 2], [0, 0]], target: ['?', '?'], options: [{ val: [0, 0], correct: false }, { val: [3, 3], correct: true }, { val: [4, 4], correct: false }, { val: [2, 2], correct: false }], explanation: "Serie alterna. Posiciones impares: siempre Blanca doble (0|0). Posiciones pares: Dobles ascendentes (1|1, 2|2 → 3|3)." },
+            { id: 5, type: 'matrix', title: 'Superposición', rows: [['square', 'plus', 'square']], visualData: ['circle', 'dot', '?'], logicText: "Fila 1: | + - = + \nFila 2: / + \\ = X \nFila 3: O + . = ?", options: [{ val: 'circle', correct: false }, { val: 'dot', correct: false }, { val: 'circle_dot', correct: true }, { val: 'x', correct: false }], explanation: "Lógica de suma: Figura Columna 1 + Figura Columna 2 = Figura Columna 3. (Círculo + Punto = Círculo con punto)." },
+            { id: 6, type: 'matrix', title: 'Rotación', visualData: ['arrow_up', 'arrow_right', 'arrow_down', '?'], logicText: "Secuencia de giro:", options: [{ val: 'arrow_up', correct: false }, { val: 'arrow_right', correct: false }, { val: 'arrow_left', correct: true }, { val: 'arrow_down', correct: false }], explanation: "La flecha gira 90 grados en sentido horario: Arriba → Derecha → Abajo → Izquierda." },
+            { id: 7, type: 'domino', title: 'Espejo / Inversión', sequence: [[1, 2], [2, 1], [3, 5], [5, 3], [4, 6]], target: ['?', '?'], options: [{ val: [4, 6], correct: false }, { val: [6, 4], correct: true }, { val: [5, 5], correct: false }, { val: [6, 6], correct: false }], explanation: "Las fichas van por parejas invertidas. [1|2] se invierte a [2|1]. [3|5] se invierte a [5|3]. [4|6] debe invertirse a [6|4]." },
+            { id: 8, type: 'matrix', title: 'Serie de Lados', visualData: ['triangle', 'square', '?'], logicText: "3 lados -> 4 lados -> ?", options: [{ val: 'circle', correct: false }, { val: 'plus', correct: false }, { val: 'x', correct: false }, { val: 'triangle', correct: false, text: "Pentágono" }], customRender: true, explanation: "La serie aumenta el número de lados: Triángulo (3) → Cuadrado (4) → Pentágono (5)." },
+            { id: 9, type: 'domino', title: 'Suma Progresiva (+2)', sequence: [[0, 2], [1, 3], [2, 4]], target: ['?', '?'], options: [{ val: [3, 3], correct: false }, { val: [4, 4], correct: true }, { val: [5, 5], correct: false }, { val: [0, 6], correct: false }], explanation: "La suma de los puntos aumenta de 2 en 2. [0+2=2], [1+3=4], [2+4=6]. La siguiente debe sumar 8 (ej. [4|4])." },
+            { id: 10, type: 'domino', title: 'Repetición Simple', sequence: [[1, 1], [2, 2], [1, 1], [2, 2]], target: ['?', '?'], options: [{ val: [2, 2], correct: false }, { val: [1, 1], correct: true }, { val: [3, 3], correct: false }, { val: [0, 0], correct: false }], explanation: "Patrón simple de repetición ABAB: 1|1, 2|2, 1|1, 2|2... toca volver a 1|1." }
+        ];
+
+        // --- RENDERIZADO ---
+        const quizContainer = document.getElementById('quiz-container');
+        const scoreBadge = document.getElementById('score-badge');
+        const solutionsList = document.getElementById('solutions-list');
+        const letters = ['A', 'B', 'C', 'D'];
+        let currentScore = 0;
+        let answeredCount = 0;
+
+        function renderQuiz() {
+            quizContainer.innerHTML = '';
+            solutionsList.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                // 1. TARJETA DE PREGUNTA
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-lg p-6 card-shadow fade-in border border-slate-200 print:shadow-none print:border-black print:mb-8";
+
+                // Header (Título + Botón Pista IA)
+                const header = document.createElement('div');
+                header.className = "mb-4 border-b border-slate-100 pb-2 print:border-black flex justify-between items-center";
+                header.innerHTML = `<h3 class="text-lg font-bold text-slate-700 print:text-black">Pregunta ${index + 1}: ${q.title}</h3>`;
+
+                // Botón IA Pista
+                const hintBtn = document.createElement('button');
+                hintBtn.id = `hint-btn-${q.id}`;
+                hintBtn.className = "no-print text-sm bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full font-semibold hover:bg-indigo-200 transition-colors flex items-center gap-1";
+                hintBtn.innerHTML = `✨ Pista IA`;
+                hintBtn.onclick = () => getAIHint(q, `hint-btn-${q.id}`, `hint-output-${q.id}`);
+                header.appendChild(hintBtn);
+
+                card.appendChild(header);
+
+                // Contenedor Pista IA (Oculto)
+                const hintOutput = document.createElement('div');
+                hintOutput.id = `hint-output-${q.id}`;
+                hintOutput.className = "hidden no-print mb-4 p-3 bg-indigo-50 border border-indigo-100 rounded-lg text-sm text-indigo-800 prose";
+                card.appendChild(hintOutput);
+
+                // Área Visual
+                const visualArea = document.createElement('div');
+                visualArea.className = "bg-slate-50 rounded-lg p-6 mb-6 flex flex-wrap justify-center items-center gap-2 min-h-[140px] print:bg-white print:border print:border-slate-300";
+
+                if (q.type === 'domino') {
+                    q.sequence.forEach(ficha => visualArea.appendChild(createDominoSVG(ficha[0], ficha[1])));
+                    visualArea.appendChild(createDominoSVG('?', '?'));
+                } else if (q.type === 'matrix') {
+                    if (q.customRender && q.id === 8) {
+                        visualArea.innerHTML = `<div class="flex items-center gap-4">${createShapeSVG('triangle').outerHTML} <span class="text-2xl text-slate-400 print:text-black">→</span> ${createShapeSVG('square').outerHTML} <span class="text-2xl text-slate-400 print:text-black">→</span> <div class="w-[60px] h-[60px] flex items-center justify-center border-2 border-dashed border-red-400 rounded text-red-500 font-bold text-2xl print:border-black print:text-black">?</div></div>`;
+                    } else if (q.id === 6) {
+                        q.visualData.forEach(item => {
+                            visualArea.appendChild(createShapeSVG(item));
+                            if (item !== '?') { const arrow = document.createElement('span'); arrow.className = "text-2xl text-slate-300 mx-1 print:text-black"; arrow.innerHTML = "→"; visualArea.appendChild(arrow); }
+                        });
+                    } else {
+                        visualArea.innerHTML = `<div class="flex flex-col gap-4 items-center"><div class="text-sm text-slate-500 font-mono mb-2 print:text-black">${q.logicText || ''}</div><div class="flex gap-4 items-center">${createShapeSVG(q.visualData[0]).outerHTML}<span class="text-xl font-bold">+</span>${createShapeSVG(q.visualData[1]).outerHTML}<span class="text-xl font-bold">=</span><div class="w-[60px] h-[60px] border-2 border-dashed border-slate-300 rounded flex items-center justify-center text-red-500 font-bold text-2xl print:border-black print:text-black">?</div></div></div>`;
+                    }
+                }
+                card.appendChild(visualArea);
+
+                // Opciones
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = "grid grid-cols-2 md:grid-cols-4 gap-4 mb-4";
+
+                q.options.forEach((opt, optIdx) => {
+                    const btn = document.createElement('button');
+                    // Estilos base + Print friendly
+                    btn.className = "flex flex-col items-center justify-center p-3 border-2 border-slate-200 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-all group relative";
+
+                    // Etiqueta A, B, C, D
+                    const label = document.createElement('span');
+                    label.className = "absolute top-1 left-2 text-xs font-bold text-slate-400 print:text-black";
+                    label.innerText = letters[optIdx];
+                    btn.appendChild(label);
+
+                    // Contenido visual
+                    if (q.type === 'domino') {
+                        const svg = createDominoSVG(opt.val[0], opt.val[1], 40, 80);
+                        btn.appendChild(svg);
+                    } else {
+                        if (q.id === 8 && optIdx === 3) btn.innerHTML += `<div class="mt-4 font-bold text-sm">Pentágono</div>`;
+                        else btn.appendChild(createShapeSVG(opt.val, 50));
+                    }
+
+                    // Evento Clic (Solo interactivo en pantalla)
+                    btn.onclick = function () { handleAnswer(q, opt, btn, card, optionsDiv); };
+                    optionsDiv.appendChild(btn);
+                });
+                card.appendChild(optionsDiv);
+
+                // Feedback (Pantalla)
+                const feedback = document.createElement('div');
+                feedback.id = `feedback-${q.id}`;
+                feedback.className = "hidden p-4 rounded-lg bg-slate-100 text-sm border-l-4 no-print";
+
+                // Botón Explicación IA dentro del feedback
+                const aiExplainBtn = `<button id="explain-btn-${q.id}" class="mt-2 text-xs bg-white border border-slate-300 px-2 py-1 rounded hover:bg-slate-50 transition-colors flex items-center gap-1 font-semibold text-slate-600" onclick="getAIAnalysis(questions[${index}], 'explain-btn-${q.id}', 'explain-output-${q.id}')">🧠 Explicación Detallada con IA</button>`;
+                const aiExplainOutput = `<div id="explain-output-${q.id}" class="hidden mt-3 p-3 bg-white rounded border border-slate-200 prose text-slate-700"></div>`;
+
+                feedback.innerHTML = `<strong class="block mb-1">Explicación Rápida:</strong> ${q.explanation} ${aiExplainBtn} ${aiExplainOutput}`;
+                card.appendChild(feedback);
+
+                quizContainer.appendChild(card);
+
+                // 2. GENERAR SOLUCIONES (Para Impresión)
+                const correctOptIndex = q.options.findIndex(o => o.correct);
+                const correctLetter = letters[correctOptIndex];
+
+                const solutionItem = document.createElement('div');
+                solutionItem.className = "border-b border-gray-300 pb-2 mb-2 break-inside-avoid";
+                solutionItem.innerHTML = `
+                    <div class="flex items-baseline gap-2">
+                        <span class="font-bold text-lg">Pregunta ${index + 1}:</span>
+                        <span class="font-bold text-xl bg-slate-200 px-2 rounded print:bg-gray-200 print:border print:border-black">${correctLetter}</span>
+                    </div>
+                    <p class="text-sm mt-1 text-gray-700 italic">${q.explanation}</p>
+                `;
+                solutionsList.appendChild(solutionItem);
+            });
+
+            scoreBadge.innerText = `0 / ${questions.length}`;
+            scoreBadge.classList.remove('hidden');
+        }
+
+        function handleAnswer(questionData, selectedOption, btnElement, cardElement, optionsContainer) {
+            const buttons = optionsContainer.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true); // Bloquea opciones pero no botones IA
+
+            // Reactivar botones de IA (que podrían estar dentro del header o feedback) si queremos que se usen post-respuesta
+            // En este caso, el botón de Pista está en header, lo dejamos.
+
+            const feedbackEl = cardElement.querySelector(`#feedback-${questionData.id}`);
+            feedbackEl.classList.remove('hidden');
+            answeredCount++;
+
+            if (selectedOption.correct) {
+                btnElement.classList.add('bg-green-100', 'border-green-500');
+                btnElement.classList.remove('border-slate-200');
+                feedbackEl.classList.add('bg-green-50', 'border-green-500', 'text-green-800');
+                currentScore++;
+                const check = document.createElement('div'); check.innerHTML = '✓'; check.className = "absolute top-4 right-4 text-green-500 text-2xl font-bold fade-in"; cardElement.classList.add('relative'); cardElement.appendChild(check);
+            } else {
+                btnElement.classList.add('bg-red-100', 'border-red-500');
+                btnElement.classList.remove('border-slate-200');
+                feedbackEl.classList.add('bg-red-50', 'border-red-500', 'text-red-800');
+                questionData.options.forEach((opt, idx) => { if (opt.correct) buttons[idx].classList.add('ring-2', 'ring-green-400', 'bg-green-50'); });
+            }
+            scoreBadge.innerText = `${currentScore} / ${questions.length}`;
+            if (answeredCount === questions.length) setTimeout(showFinalResult, 1000);
+        }
+
+        function showFinalResult() {
+            const modal = document.getElementById('final-modal');
+            const scoreEl = document.getElementById('final-score');
+            const msgEl = document.getElementById('final-message');
+            scoreEl.innerText = `${currentScore} / ${questions.length}`;
+            if (currentScore === 10) msgEl.innerText = "¡Perfecto! Dominas el razonamiento visual.";
+            else if (currentScore >= 7) msgEl.innerText = "¡Muy bien! Estás preparado.";
+            else msgEl.innerText = "Sigue practicando, vas por buen camino.";
+            modal.classList.remove('hidden');
+            document.getElementById('modal-content').classList.remove('scale-95');
+            document.getElementById('modal-content').classList.add('scale-100');
+        }
+
+        setTimeout(renderQuiz, 500);
+    </script>
+</body>
+
+</html>

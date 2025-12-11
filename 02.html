@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Oposiciones v5: Nuevos Retos</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Marked para Markdown IA -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* Animaciones */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Gráficos y Estilos */
+        .domino-dot {
+            fill: #1f2937;
+        }
+
+        .shape-stroke {
+            stroke: #1f2937;
+            stroke-width: 2.5;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .shape-fill {
+            fill: #1f2937;
+            stroke: none;
+        }
+
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card-shadow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Estilos específicos para contenido mixto (Texto/Números) */
+        .content-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #e2e8f0;
+            background-color: white;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            color: #1e293b;
+            font-family: monospace;
+        }
+
+        /* Estilos IA */
+        .prose p {
+            margin-bottom: 0.5em;
+        }
+
+        .prose strong {
+            color: #4f46e5;
+        }
+
+        @media print {
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .card-shadow {
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+                break-inside: avoid;
+            }
+
+            .print-break-before {
+                page-break-before: always;
+            }
+
+            .print-hidden {
+                display: none;
+            }
+
+            #quiz-container {
+                max-width: 100% !important;
+            }
+
+            button {
+                border: 1px solid #000 !important;
+                background: none !important;
+            }
+
+            h1 {
+                color: black !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-20 print:bg-white print:pb-0">
+
+    <!-- Header -->
+    <header
+        class="bg-slate-800 text-white p-6 shadow-lg mb-8 sticky top-0 z-50 print:static print:bg-white print:text-black print:shadow-none print:border-b-2 print:border-black">
+        <div class="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
+                    Test Psicotécnico v5
+                    <span
+                        class="bg-emerald-500 text-xs px-2 py-1 rounded-full uppercase tracking-wider font-bold">Generado
+                        por IA</span>
+                </h1>
+                <p class="text-slate-400 text-sm mt-1 print:text-slate-600">Simulacro de Examen: 10 Preguntas Variadas
+                </p>
+            </div>
+
+            <div class="flex gap-4 items-center flex-wrap justify-center">
+                <button id="config-btn" onclick="configureApiKey()"
+                    class="no-print text-sm bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded transition-colors flex items-center gap-2">
+                    <span id="key-status" class="w-2 h-2 rounded-full bg-red-400"></span>
+                    Configurar API
+                </button>
+
+                <button onclick="window.print()"
+                    class="no-print flex items-center gap-2 bg-white text-slate-800 px-4 py-2 rounded-lg font-bold hover:bg-slate-200 transition-colors shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                        </path>
+                    </svg>
+                    Imprimir
+                </button>
+
+                <div id="score-badge" class="no-print bg-blue-600 px-4 py-2 rounded-full font-bold shadow-md hidden">
+                    0 / 10
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-3xl mx-auto px-4 space-y-8 print:max-w-full print:px-0">
+        <div id="quiz-container" class="space-y-8">
+            <div class="text-center py-20 no-print">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-800 mx-auto"></div>
+                <p class="mt-4 text-slate-600">Cargando batería de preguntas nuevas...</p>
+            </div>
+        </div>
+
+        <div id="solutions-section" class="hidden print:block print-break-before">
+            <h2 class="text-2xl font-bold mb-6 border-b-2 border-black pb-2">Hoja de Respuestas y Explicaciones</h2>
+            <div id="solutions-list" class="grid grid-cols-1 gap-4"></div>
+        </div>
+    </main>
+
+    <!-- Modal Final -->
+    <div id="final-modal"
+        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4 no-print">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full shadow-2xl text-center transform scale-95 transition-transform duration-300"
+            id="modal-content">
+            <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold mb-2">¡Simulacro Finalizado!</h2>
+            <div class="text-4xl font-black text-slate-800 mb-6" id="final-score">0/10</div>
+            <p id="final-message" class="mb-6 text-sm font-medium text-slate-500"></p>
+            <button onclick="location.reload()"
+                class="w-full bg-slate-800 text-white py-3 rounded-lg font-bold hover:bg-slate-700 transition-colors">Nuevo
+                Simulacro</button>
+        </div>
+    </div>
+
+    <script>
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        let apiKey = localStorage.getItem("gemini_api_key") || "";
+
+        document.addEventListener('DOMContentLoaded', updateKeyStatus);
+
+        function updateKeyStatus() {
+            const statusDot = document.getElementById('key-status');
+            const configBtn = document.getElementById('config-btn');
+            if (apiKey && apiKey.startsWith("AIza")) {
+                statusDot.classList.replace('bg-red-400', 'bg-green-400');
+                configBtn.title = "API Key activa";
+            } else {
+                statusDot.classList.replace('bg-green-400', 'bg-red-400');
+                configBtn.title = "API Key no configurada";
+            }
+        }
+
+        async function configureApiKey() {
+            const key = prompt("Introduce tu Gemini API Key:", "");
+            if (key) {
+                if (key.trim().startsWith("AIza")) {
+                    apiKey = key.trim();
+                    localStorage.setItem("gemini_api_key", apiKey);
+                    alert("✅ API Key guardada.");
+                    updateKeyStatus();
+                } else { alert("⚠️ Clave no válida."); }
+            } else if (key === "") {
+                if (confirm("¿Borrar API Key?")) {
+                    apiKey = "";
+                    localStorage.removeItem("gemini_api_key");
+                    updateKeyStatus();
+                }
+            }
+        }
+
+        async function callGemini(promptText) {
+            if (!apiKey) { configureApiKey(); if (!apiKey) return "⚠️ Requiere API Key."; }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                });
+                const data = await response.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text || "Error en respuesta.";
+            } catch (error) { return "Error de conexión."; }
+        }
+
+        async function getAIHint(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+            btn.disabled = true; btn.innerHTML = `✨ Pensando...`;
+            output.classList.remove('hidden'); output.innerHTML = "<em>Consultando...</em>";
+            const prompt = `Actúa como preparador de oposiciones. Da una pista breve e inteligente para esta pregunta, sin dar la solución: Pregunta: "${question.title}". Datos visuales/texto: ${JSON.stringify(question.visualData || question.textData)}. Explicación oculta: ${question.explanation}. Sé conciso y motivador.`;
+            output.innerHTML = marked.parse(await callGemini(prompt));
+            btn.innerHTML = `✨ Pista IA`; btn.disabled = false;
+        }
+
+        async function getAIAnalysis(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+            btn.disabled = true; btn.innerHTML = `🧠 Analizando...`;
+            output.classList.remove('hidden'); output.innerHTML = "<em>Redactando explicación...</em>";
+            const prompt = `Explica paso a paso por qué esta es la respuesta correcta para un alumno de oposiciones: "${question.title}". Lógica: ${question.explanation}. Usa formato claro.`;
+            output.innerHTML = marked.parse(await callGemini(prompt));
+            btn.innerHTML = `✨ Explicación Detallada`; btn.disabled = false;
+        }
+
+        // --- MOTORES GRÁFICOS ---
+
+        // 1. Generador de Figuras (SVG)
+        function createShapeSVG(type, size = 60) {
+            const svg = document.createElementNS(SVG_NS, "svg");
+            svg.setAttribute("width", size); svg.setAttribute("height", size); svg.setAttribute("viewBox", "0 0 100 100");
+            svg.classList.add("inline-block", "mx-auto");
+
+            const stroke = "shape-stroke"; const fill = "shape-fill";
+
+            // Formas Básicas
+            if (type === 'circle') { const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx", "50"); c.setAttribute("cy", "50"); c.setAttribute("r", "40"); c.classList.add(stroke); svg.appendChild(c); }
+            else if (type === 'square') { const r = document.createElementNS(SVG_NS, "rect"); r.setAttribute("x", "10"); r.setAttribute("y", "10"); r.setAttribute("width", "80"); r.setAttribute("height", "80"); r.classList.add(stroke); svg.appendChild(r); }
+            else if (type === 'triangle') { const p = document.createElementNS(SVG_NS, "polygon"); p.setAttribute("points", "50,10 90,90 10,90"); p.classList.add(stroke); svg.appendChild(p); }
+            else if (type === 'diamond') { const p = document.createElementNS(SVG_NS, "polygon"); p.setAttribute("points", "50,10 90,50 50,90 10,50"); p.classList.add(stroke); svg.appendChild(p); }
+
+            // Líneas y Flechas
+            else if (type === 'line_v') { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M50 10 V90"); p.classList.add(stroke); svg.appendChild(p); }
+            else if (type === 'line_h') { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M10 50 H90"); p.classList.add(stroke); svg.appendChild(p); }
+            else if (type === 'arrow_up') { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M50 10 L90 50 M50 10 L10 50 M50 10 V90"); p.classList.add(stroke); svg.appendChild(p); }
+            else if (type === 'arrow_down') { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M50 90 L10 50 M50 90 L90 50 M50 90 V10"); p.classList.add(stroke); svg.appendChild(p); }
+            else if (type === 'arrow_left') { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M10 50 L50 10 M10 50 L50 90 M10 50 H90"); p.classList.add(stroke); svg.appendChild(p); }
+            else if (type === 'arrow_right') { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M90 50 L50 90 M90 50 L50 10 M90 50 H10"); p.classList.add(stroke); svg.appendChild(p); }
+
+            // Figuras Compuestas (Matrices)
+            else if (type === 'circle_cross') {
+                const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx", "50"); c.setAttribute("cy", "50"); c.setAttribute("r", "40"); c.classList.add(stroke);
+                const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M50 20 V80 M20 50 H80"); p.classList.add(stroke);
+                svg.appendChild(c); svg.appendChild(p);
+            }
+            else if (type === 'square_cross') {
+                const r = document.createElementNS(SVG_NS, "rect"); r.setAttribute("x", "10"); r.setAttribute("y", "10"); r.setAttribute("width", "80"); r.setAttribute("height", "80"); r.classList.add(stroke);
+                const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M50 10 V90 M10 50 H90"); p.classList.add(stroke);
+                svg.appendChild(r); svg.appendChild(p);
+            }
+            else if (type === 'triangle_cross') {
+                const poly = document.createElementNS(SVG_NS, "polygon"); poly.setAttribute("points", "50,10 90,90 10,90"); poly.classList.add(stroke);
+                const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M50 25 V85 M25 60 H75"); p.classList.add(stroke);
+                svg.appendChild(poly); svg.appendChild(p);
+            }
+            else if (type === 'cross') { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", "M50 10 V90 M10 50 H90"); p.classList.add(stroke); svg.appendChild(p); }
+
+            else if (type === '?') { const t = document.createElementNS(SVG_NS, "text"); t.setAttribute("x", "50"); t.setAttribute("y", "70"); t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", "60"); t.setAttribute("fill", "#dc2626"); t.classList.add("print:fill-black"); t.textContent = "?"; svg.appendChild(t); }
+
+            return svg;
+        }
+
+        // 2. Generador de Contenido Numérico/Texto (HTML)
+        function createContentBox(content, type = 'normal') {
+            const div = document.createElement('div');
+            div.className = "content-box w-16 h-16 md:w-20 md:h-20 text-xl md:text-2xl shadow-sm";
+            if (type === 'highlight') div.classList.add('bg-blue-50', 'border-blue-300');
+            if (content === '?') div.classList.add('text-red-500', 'border-red-300', 'border-dashed');
+            div.innerText = content;
+            return div;
+        }
+
+        // --- PREGUNTAS (GENERADAS ARTIFICIALMENTE) ---
+        const questions = [
+            {
+                id: 1, type: 'series_num', title: 'Serie Numérica Alterna',
+                visualData: ['2', '6', '12', '20', '30', '?'],
+                options: [{ val: '42', correct: true }, { val: '40', correct: false }, { val: '38', correct: false }, { val: '44', correct: false }],
+                explanation: "La serie incrementa sumando números pares consecutivos: +4, +6, +8, +10. El siguiente incremento debe ser +12. Por tanto, 30 + 12 = 42."
+            },
+            {
+                id: 2, type: 'matrix_visual', title: 'Matriz de Figuras (Suma)',
+                visualData: ['circle', 'cross', 'circle_cross', 'square', 'cross', 'square_cross', 'triangle', 'cross', '?'],
+                logicText: "Fila 1: O + + = ⊕. Fila 2: □ + + = ⊞. Fila 3: △ + + = ?",
+                options: [{ val: 'triangle_cross', correct: true }, { val: 'triangle', correct: false }, { val: 'cross', correct: false }, { val: 'square', correct: false }],
+                explanation: "La lógica de la matriz es de superposición (suma). La tercera figura de cada fila es el resultado de combinar la primera figura (forma base) con la segunda figura (cruz)."
+            },
+            {
+                id: 3, type: 'verbal', title: 'Analogía Verbal',
+                textData: "Complete: NEUMÁTICO es a COCHE como HERRADURA es a...",
+                options: [{ text: "Hierro", correct: false }, { text: "Caballo", correct: true }, { text: "Establo", correct: false }, { text: "Jinete", correct: false }],
+                explanation: "Relación de parte/accesorio fundamental de desplazamiento. El neumático calza al coche; la herradura calza al caballo."
+            },
+            {
+                id: 4, type: 'matrix_num', title: 'Matriz Numérica (Operaciones)',
+                visualData: [
+                    '4', '9', '13',
+                    '2', '5', '7',
+                    '8', '3', '?'
+                ],
+                logicText: "Halla el valor que falta en la cuadrícula.",
+                options: [{ val: '11', correct: true }, { val: '24', correct: false }, { val: '5', correct: false }, { val: '12', correct: false }],
+                explanation: "La lógica es horizontal (por filas): Columna 1 + Columna 2 = Columna 3. Fila 1: 4+9=13. Fila 2: 2+5=7. Fila 3: 8+3=11."
+            },
+            {
+                id: 5, type: 'math', title: 'Problema Matemático (Velocidad)',
+                textData: "Si un vehículo recorre 240 km en 3 horas, ¿qué distancia recorrerá en 5 horas a la misma velocidad?",
+                options: [{ text: "350 km", correct: false }, { text: "400 km", correct: true }, { text: "450 km", correct: false }, { text: "380 km", correct: false }],
+                explanation: "Primero calculamos la velocidad: 240 km / 3 h = 80 km/h. Luego aplicamos esa velocidad al nuevo tiempo: 80 km/h * 5 h = 400 km."
+            },
+            {
+                id: 6, type: 'odd_one', title: 'Intruso Visual (Rotación)',
+                visualData: ['arrow_up', 'arrow_right', 'arrow_down', 'arrow_up'],
+                logicText: "¿Qué figura rompe la secuencia de giro horario?",
+                options: [{ val: 'arrow_up', correct: true }, { val: 'arrow_right', correct: false }, { val: 'arrow_down', correct: false }, { val: 'arrow_left', correct: false }],
+                explanation: "Si seguimos un giro en sentido horario (reloj), la secuencia debería ser: Arriba -> Derecha -> Abajo -> IZQUIERDA. La cuarta figura repite 'Arriba', por lo que es la incorrecta/intrusa."
+            },
+            {
+                id: 7, type: 'verbal_synonym', title: 'Vocabulario (Sinónimos)',
+                textData: "Señale la palabra que significa lo mismo que: EFÍMERO",
+                options: [{ text: "Eterno", correct: false }, { text: "Pasajero", correct: true }, { text: "Duradero", correct: false }, { text: "Fuerte", correct: false }],
+                explanation: "Efímero significa que dura poco tiempo, es decir, pasajero o breve."
+            },
+            {
+                id: 8, type: 'domino', title: 'Serie de Dominó (Cíclica)',
+                title: 'Dominó: Serie Opuesta',
+                sequence: [[1, 6], [2, 5], [3, 4], [4, 3]],
+                // Nota: Usamos visualData para el renderizador genérico o sequence si es específico de dominó
+                // Adaptamos a visualData para usar createContentBox o crear SVG de domino
+                visualData: ['1|6', '2|5', '3|4', '4|3', '?|?'],
+                options: [{ val: '5|2', correct: true }, { val: '5|3', correct: false }, { val: '6|1', correct: false }, { val: '4|2', correct: false }],
+                explanation: "La parte superior aumenta: 1, 2, 3, 4 -> 5. La parte inferior disminuye: 6, 5, 4, 3 -> 2. La ficha correcta es [5|2]."
+            },
+            {
+                id: 9, type: 'math_perc', title: 'Cálculo de Descuentos',
+                textData: "Un artículo cuesta 120€. Si se aplica un descuento del 15%, ¿cuánto se paga finalmente?",
+                options: [{ text: "100€", correct: false }, { text: "102€", correct: true }, { text: "105€", correct: false }, { text: "108€", correct: false }],
+                explanation: "El 10% de 120 es 12. El 5% es 6. El 15% total es 18€. Precio final: 120 - 18 = 102€."
+            },
+            {
+                id: 10, type: 'series_letter', title: 'Serie de Letras',
+                textData: "¿Qué letra continúa la serie? A, C, F, J, Ñ, ...",
+                options: [{ text: "P", correct: false }, { text: "T", correct: true }, { text: "R", correct: false }, { text: "S", correct: false }],
+                explanation: "Observa los saltos entre letras: A(+1)C, C(+2)F, F(+3)J, J(+4)Ñ. El siguiente salto debe ser (+5). Ñ -> O, P, Q, R, S -> T. (Saltamos 5 letras: O, P, Q, R, S)."
+            }
+        ];
+
+        // --- RENDERIZADO ---
+        const quizContainer = document.getElementById('quiz-container');
+        const scoreBadge = document.getElementById('score-badge');
+        const solutionsList = document.getElementById('solutions-list');
+        const letters = ['A', 'B', 'C', 'D'];
+        let currentScore = 0; let answeredCount = 0;
+
+        function renderQuiz() {
+            quizContainer.innerHTML = ''; solutionsList.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-lg p-6 card-shadow fade-in border border-slate-200 print:shadow-none print:border-black print:mb-8";
+
+                // Header
+                const header = document.createElement('div');
+                header.className = "mb-4 border-b border-slate-100 pb-2 print:border-black flex justify-between items-center";
+                header.innerHTML = `<h3 class="text-lg font-bold text-slate-700 print:text-black">Pregunta ${index + 1}: ${q.title}</h3>`;
+                const hintBtn = document.createElement('button');
+                hintBtn.id = `hint-btn-${q.id}`;
+                hintBtn.className = "no-print text-sm bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full font-semibold hover:bg-indigo-200 transition-colors flex items-center gap-1";
+                hintBtn.innerHTML = `✨ Pista IA`; hintBtn.onclick = () => getAIHint(q, `hint-btn-${q.id}`, `hint-output-${q.id}`);
+                header.appendChild(hintBtn);
+                card.appendChild(header);
+
+                // Hint Output
+                const hintOutput = document.createElement('div');
+                hintOutput.id = `hint-output-${q.id}`;
+                hintOutput.className = "hidden no-print mb-4 p-3 bg-indigo-50 border border-indigo-100 rounded-lg text-sm text-indigo-800 prose";
+                card.appendChild(hintOutput);
+
+                // ÁREA VISUAL / CONTENIDO
+                const visualArea = document.createElement('div');
+                visualArea.className = "bg-slate-50 rounded-lg p-6 mb-6 flex flex-wrap justify-center items-center gap-4 min-h-[120px] print:bg-white print:border print:border-slate-300";
+
+                // Lógica de Renderizado
+                if (q.type === 'series_num' || q.type === 'matrix_num') {
+                    if (q.type === 'matrix_num') visualArea.className += " grid grid-cols-3 gap-2 w-fit mx-auto";
+                    q.visualData.forEach(item => visualArea.appendChild(createContentBox(item)));
+                }
+                else if (q.type === 'domino') {
+                    // Renderizado especial simulado para dominó usando visualData tipo "1|6"
+                    q.visualData.forEach(item => {
+                        const [top, bottom] = item.split('|');
+                        // Usamos createContentBox estilizado verticalmente
+                        const dom = document.createElement('div');
+                        dom.className = "border-2 border-black rounded bg-white w-12 h-24 flex flex-col";
+                        const t = document.createElement('div'); t.className = "flex-1 flex items-center justify-center border-b border-black font-bold text-xl"; t.innerText = top;
+                        const b = document.createElement('div'); b.className = "flex-1 flex items-center justify-center font-bold text-xl"; b.innerText = bottom;
+                        dom.appendChild(t); dom.appendChild(b);
+                        if (item === '?|?') { t.classList.add('text-red-500'); b.classList.add('text-red-500'); }
+                        visualArea.appendChild(dom);
+                    });
+                }
+                else if (q.type.includes('visual') || q.type === 'odd_one') {
+                    if (q.logicText) {
+                        const info = document.createElement('div'); info.className = "w-full text-center text-sm text-slate-500 mb-2 font-mono"; info.innerText = q.logicText; visualArea.appendChild(info);
+                    }
+                    q.visualData.forEach(item => visualArea.appendChild(createShapeSVG(item)));
+                }
+                else {
+                    // Texto puro
+                    visualArea.innerHTML = `<div class="text-xl md:text-2xl font-medium text-center text-slate-800">${q.textData}</div>`;
+                }
+
+                card.appendChild(visualArea);
+
+                // OPCIONES
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = "grid grid-cols-1 md:grid-cols-2 gap-4 mb-4";
+                if (q.type.includes('visual') || q.type === 'odd_one' || q.type === 'domino') {
+                    optionsDiv.className = "grid grid-cols-4 gap-4 mb-4";
+                }
+
+                q.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "flex items-center justify-center p-4 border-2 border-slate-200 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-all group relative text-lg font-medium text-slate-700";
+                    btn.innerHTML = `<span class="absolute top-2 left-3 text-xs font-bold text-slate-400 print:text-black">${letters[idx]}</span>`;
+
+                    if (opt.val && (q.type.includes('visual') || q.type === 'odd_one')) {
+                        btn.appendChild(createShapeSVG(opt.val, 50));
+                    }
+                    else if (q.type === 'domino') {
+                        const [top, bottom] = opt.val.split('|');
+                        const domSmall = document.createElement('div');
+                        domSmall.className = "border border-black rounded bg-white w-8 h-16 flex flex-col text-xs";
+                        domSmall.innerHTML = `<div class="flex-1 flex items-center justify-center border-b border-black">${top}</div><div class="flex-1 flex items-center justify-center">${bottom}</div>`;
+                        btn.appendChild(domSmall);
+                    }
+                    else if (opt.val) {
+                        btn.innerHTML += opt.val;
+                    } else {
+                        btn.innerHTML += opt.text;
+                    }
+
+                    btn.onclick = () => handleAnswer(q, opt, btn, card, optionsDiv);
+                    optionsDiv.appendChild(btn);
+                });
+                card.appendChild(optionsDiv);
+
+                // FEEDBACK
+                const feedback = document.createElement('div');
+                feedback.id = `feedback-${q.id}`;
+                feedback.className = "hidden p-4 rounded-lg bg-slate-100 text-sm border-l-4 no-print";
+                const aiBtn = `<button id="explain-btn-${q.id}" class="mt-2 text-xs bg-white border border-slate-300 px-2 py-1 rounded hover:bg-slate-50 transition-colors flex items-center gap-1 font-semibold text-slate-600" onclick="getAIAnalysis(questions[${index}], 'explain-btn-${q.id}', 'explain-output-${q.id}')">🧠 Explicación Detallada</button>`;
+                feedback.innerHTML = `<strong class="block mb-1">Solución:</strong> ${q.explanation} ${aiBtn} <div id="explain-output-${q.id}" class="hidden mt-3 prose"></div>`;
+                card.appendChild(feedback);
+
+                quizContainer.appendChild(card);
+
+                // Soluciones Impresión
+                const solItem = document.createElement('div');
+                solItem.className = "border-b border-gray-300 pb-2 mb-2 break-inside-avoid";
+                const correctIdx = q.options.findIndex(o => o.correct);
+                solItem.innerHTML = `<div class="flex items-baseline gap-2"><span class="font-bold">P${index + 1}:</span> <span class="font-bold bg-slate-200 px-2 rounded print:border print:border-black">${letters[correctIdx]}</span></div><p class="text-sm italic">${q.explanation}</p>`;
+                solutionsList.appendChild(solItem);
+            });
+            scoreBadge.classList.remove('hidden');
+            scoreBadge.innerText = `0 / ${questions.length}`;
+        }
+
+        function handleAnswer(q, opt, btn, card, container) {
+            container.querySelectorAll('button').forEach(b => b.disabled = true);
+            const fb = card.querySelector(`#feedback-${q.id}`);
+            fb.classList.remove('hidden');
+            answeredCount++;
+
+            if (opt.correct) {
+                currentScore++;
+                btn.classList.add('bg-green-100', 'border-green-500');
+                fb.classList.add('bg-green-50', 'border-green-500', 'text-green-800');
+            } else {
+                btn.classList.add('bg-red-100', 'border-red-500');
+                fb.classList.add('bg-red-50', 'border-red-500', 'text-red-800');
+                q.options.forEach((o, i) => { if (o.correct) container.querySelectorAll('button')[i].classList.add('ring-2', 'ring-green-400', 'bg-green-50'); });
+            }
+            scoreBadge.innerText = `${currentScore} / ${questions.length}`;
+            if (answeredCount === questions.length) setTimeout(() => {
+                document.getElementById('final-modal').classList.remove('hidden');
+                document.getElementById('final-score').innerText = `${currentScore}/${questions.length}`;
+            }, 1000);
+        }
+
+        setTimeout(renderQuiz, 500);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulacro Ómnibus: Policía Nacional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Estilos Generales */
+        .question-text {
+            font-size: 1.1rem;
+            color: #1e293b;
+            font-weight: 500;
+        }
+
+        .option-btn {
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        /* Estilos Específicos Visuales */
+        .letter-box {
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8fafc;
+            border: 2px solid #cbd5e1;
+            border-radius: 6px;
+            font-weight: bold;
+            color: #334155;
+            margin: 0 2px;
+        }
+
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .prose p {
+            margin-bottom: 0.5em;
+        }
+
+        .prose strong {
+            color: #0f172a;
+        }
+
+        @media print {
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .card-shadow {
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+                break-inside: avoid;
+            }
+
+            button {
+                border: 1px solid #000 !important;
+                background: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-20 print:bg-white print:pb-0">
+
+    <header
+        class="bg-slate-900 text-white p-6 shadow-lg mb-8 sticky top-0 z-50 print:static print:bg-white print:text-black print:border-b-2 print:border-black">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
+                    Simulacro Ómnibus
+                    <span
+                        class="bg-yellow-500 text-slate-900 text-xs px-2 py-1 rounded-full uppercase tracking-wider font-bold">CNP
+                        / Guardia Civil</span>
+                </h1>
+                <p class="text-slate-400 text-sm mt-1 print:text-slate-600">Mix de Verbal, Numérico, Lógico y
+                    Administrativo</p>
+            </div>
+
+            <div class="flex gap-4 items-center flex-wrap justify-center">
+                <button id="config-btn" onclick="configureApiKey()"
+                    class="no-print text-sm bg-slate-800 hover:bg-slate-700 text-white px-3 py-1 rounded transition-colors flex items-center gap-2 border border-slate-600">
+                    <span id="key-status" class="w-2 h-2 rounded-full bg-red-400"></span>
+                    Configurar IA
+                </button>
+
+                <button onclick="window.print()"
+                    class="no-print flex items-center gap-2 bg-white text-slate-900 px-4 py-2 rounded-lg font-bold hover:bg-slate-200 transition-colors shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                        </path>
+                    </svg>
+                    Imprimir
+                </button>
+
+                <div id="score-badge"
+                    class="no-print bg-green-600 text-white px-4 py-2 rounded-full font-bold shadow-md hidden">
+                    0 / 10
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 space-y-8 print:max-w-full print:px-0">
+        <!-- Instrucciones -->
+        <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-yellow-500 print:border-black">
+            <h3 class="font-bold text-lg mb-2">Instrucciones Generales:</h3>
+            <p class="text-sm leading-relaxed">
+                Este ejercicio consta de <strong>10 preguntas variadas</strong> (Tipo Ómnibus). Encontrará ejercicios de
+                vocabulario, cálculo matemático, series lógicas, resistencia a la fatiga y razonamiento abstracto.
+                <br>Lea atentamente cada enunciado. En los ejercicios de ortografía, señale la palabra incorrecta. En
+                las series, busque la continuación lógica.
+            </p>
+        </div>
+
+        <div id="quiz-container" class="space-y-6">
+            <div class="text-center py-20 no-print">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-900 mx-auto"></div>
+                <p class="mt-4 text-slate-600">Generando batería de preguntas...</p>
+            </div>
+        </div>
+
+        <div id="solutions-section" class="hidden print:block print-break-before">
+            <h2 class="text-2xl font-bold mb-6 border-b-2 border-black pb-2">Hoja de Respuestas y Solucionario</h2>
+            <div id="solutions-list" class="grid grid-cols-1 gap-4 text-sm"></div>
+        </div>
+    </main>
+
+    <div id="final-modal"
+        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4 no-print">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full shadow-2xl text-center transform scale-95 transition-transform duration-300"
+            id="modal-content">
+            <div
+                class="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold mb-2">¡Simulacro Finalizado!</h2>
+            <div class="text-4xl font-black text-slate-800 mb-6" id="final-score">0/10</div>
+            <p id="final-message" class="mb-6 text-sm font-medium text-slate-500"></p>
+            <button onclick="location.reload()"
+                class="w-full bg-slate-900 text-white py-3 rounded-lg font-bold hover:bg-slate-800 transition-colors">Nuevo
+                Test</button>
+        </div>
+    </div>
+
+    <script>
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        let apiKey = localStorage.getItem("gemini_api_key") || "";
+
+        document.addEventListener('DOMContentLoaded', updateKeyStatus);
+
+        function updateKeyStatus() {
+            const statusDot = document.getElementById('key-status');
+            if (apiKey && apiKey.startsWith("AIza")) {
+                statusDot.classList.replace('bg-red-400', 'bg-green-400');
+            } else {
+                statusDot.classList.replace('bg-green-400', 'bg-red-400');
+            }
+        }
+
+        async function configureApiKey() {
+            const key = prompt("Introduce tu Gemini API Key:", "");
+            if (key) {
+                if (key.trim().startsWith("AIza")) {
+                    apiKey = key.trim();
+                    localStorage.setItem("gemini_api_key", apiKey);
+                    alert("✅ API Key guardada.");
+                    updateKeyStatus();
+                } else { alert("⚠️ Clave no válida."); }
+            } else if (key === "") {
+                if (confirm("¿Borrar API Key?")) {
+                    apiKey = "";
+                    localStorage.removeItem("gemini_api_key");
+                    updateKeyStatus();
+                }
+            }
+        }
+
+        async function callGemini(promptText) {
+            if (!apiKey) { configureApiKey(); if (!apiKey) return "⚠️ Requiere API Key."; }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                });
+                const data = await response.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text || "Error en respuesta.";
+            } catch (error) { return "Error de conexión."; }
+        }
+
+        async function getAIHint(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+            btn.disabled = true; btn.innerHTML = `✨ Pensando...`;
+            output.classList.remove('hidden'); output.innerHTML = "<em>Consultando a la IA...</em>";
+
+            const prompt = `Actúa como profesor de oposiciones. Da una pista breve para esta pregunta de test Ómnibus:
+            Tipo: ${question.category}.
+            Pregunta: "${question.text}".
+            Solución: ${question.explanation}.
+            No des la respuesta directa. Da una regla mnemotécnica, un truco matemático o una pista etimológica.`;
+
+            output.innerHTML = marked.parse(await callGemini(prompt));
+            btn.innerHTML = `✨ Pista IA`; btn.disabled = false;
+        }
+
+        async function getAIAnalysis(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+            btn.disabled = true; btn.innerHTML = `🧠 Analizando...`;
+            output.classList.remove('hidden'); output.innerHTML = "<em>Redactando explicación...</em>";
+
+            const prompt = `Explica detalladamente la solución de este ejercicio psicotécnico (${question.category}):
+            Pregunta: "${question.text}".
+            Solución correcta: ${question.explanation}.
+            Explica el proceso mental paso a paso para resolverlo rápidamente en un examen.`;
+
+            output.innerHTML = marked.parse(await callGemini(prompt));
+            btn.innerHTML = `✨ Explicación Detallada`; btn.disabled = false;
+        }
+
+        // --- BATERÍA DE PREGUNTAS ÓMNIBUS ---
+        const questions = [
+            {
+                id: 1, category: 'Verbal (Sinónimos)',
+                text: "Indique el sinónimo de la palabra: INCOAR",
+                options: ["Incitar", "Iniciar", "Quemar", "Incubar"],
+                correctIdx: 1,
+                explanation: "Incoar significa comenzar o iniciar un proceso, pleito o expediente. No confundir con incitar (estimular)."
+            },
+            {
+                id: 2, category: 'Numérico (Series)',
+                text: "¿Qué número continúa la serie? 3, 6, 9, 15, 24, 39, ...",
+                options: ["63", "54", "48", "60"],
+                correctIdx: 0,
+                explanation: "Es una serie tipo Fibonacci: cada término es la suma de los dos anteriores. 15+24 = 39; 24+39 = 63."
+            },
+            {
+                id: 3, category: 'Ortografía',
+                text: "Señale la palabra INCORRECTAMENTE escrita:",
+                options: ["Exuberante", "Inhalar", "Exalar", "Exhaustivo"],
+                correctIdx: 2,
+                explanation: "La palabra correcta es 'Exhalar' (con h intercalada), que significa despedir gases o vapores."
+            },
+            {
+                id: 4, category: 'Numérico (Problemas)',
+                text: "Un coche consume 8 litros cada 100 km. Si el litro cuesta 1,50€, ¿cuánto costará un viaje de 350 km?",
+                options: ["42€", "28€", "35€", "45€"],
+                correctIdx: 0,
+                explanation: "Consumo total: (350/100) * 8 = 3,5 * 8 = 28 litros. Coste: 28 litros * 1,50€ = 42€."
+            },
+            {
+                id: 5, category: 'Verbal (Analogías)',
+                text: "Complete la analogía: ESCULTOR es a CINCEL como PINTOR es a...",
+                options: ["Cuadro", "Lienzo", "Pincel", "Museo"],
+                correctIdx: 2,
+                explanation: "Relación de profesional a herramienta principal de trabajo."
+            },
+            {
+                id: 6, category: 'Administrativo (Atención)',
+                text: "Cuente cuántas veces aparece la letra 'p' (minúscula) seguida inmediatamente de una vocal en esta serie: 'Papepipopu pa Pe pi po pu ap ep ip op up'",
+                options: ["4", "5", "6", "3"],
+                correctIdx: 1,
+                explanation: "Contamos: 'Pa'(1), 'pe'(2), 'pi'(3), 'po'(4), 'pu'(5). Las mayúsculas 'P' no cuentan (dice minúscula). 'ap', 'ep'... la p va después."
+            },
+            {
+                id: 7, category: 'Lógico (Series de Letras)',
+                text: "¿Qué letra sigue? A, Z, B, Y, C, X, D, ...",
+                options: ["V", "W", "U", "E"],
+                correctIdx: 1,
+                explanation: "Serie doble o de espejo: 1ª serie (A, B, C, D...) avanza. 2ª serie (Z, Y, X...) retrocede. Toca la 2ª serie: X - 1 = W."
+            },
+            {
+                id: 8, category: 'Abstracto (Equivalencias)',
+                text: "Si $ = 5, # = 10 y & = 2. Calcule: ($ + #) / &",
+                options: ["7.5", "15", "6", "30"],
+                correctIdx: 0,
+                explanation: "Sustituimos: (5 + 10) / 2 = 15 / 2 = 7,5."
+            },
+            {
+                id: 9, category: 'Numérico (Porcentajes)',
+                text: "De los 2.400 opositores, el 15% ha suspendido las físicas. ¿Cuántos han aprobado?",
+                options: ["360", "2.040", "2.100", "2.000"],
+                correctIdx: 1,
+                explanation: "Han aprobado el 85% (100-15). 10% de 2400 es 240. 5% es 120. Total 15% = 360 suspendidos. Aprobados: 2400 - 360 = 2.040."
+            },
+            {
+                id: 10, category: 'Verbal (Definiciones)',
+                text: "¿Qué palabra corresponde a la definición: 'Persona que se apropia indebidamente de los bienes ajenos'?",
+                options: ["Usurpador", "Pródigo", "Altruista", "Hacendoso"],
+                correctIdx: 0,
+                explanation: "Usurpador es quien se apodera de una propiedad o de un derecho que legítimamente pertenece a otro."
+            }
+        ];
+
+        // --- RENDERIZADO ---
+        const quizContainer = document.getElementById('quiz-container');
+        const scoreBadge = document.getElementById('score-badge');
+        const solutionsList = document.getElementById('solutions-list');
+        const letters = ['A', 'B', 'C', 'D'];
+        let currentScore = 0; let answeredCount = 0;
+
+        function renderQuiz() {
+            quizContainer.innerHTML = ''; solutionsList.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-lg p-6 card-shadow fade-in border border-slate-200 print:shadow-none print:border-black print:mb-6";
+
+                // Header con Categoría
+                const header = document.createElement('div');
+                header.className = "flex justify-between items-start mb-4 border-b border-slate-100 pb-2 print:border-black";
+
+                const titleDiv = document.createElement('div');
+                titleDiv.innerHTML = `
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wide block mb-1">${q.category}</span>
+                    <h3 class="text-lg font-bold text-slate-800 print:text-black">Pregunta ${index + 1}</h3>
+                `;
+                header.appendChild(titleDiv);
+
+                const hintBtn = document.createElement('button');
+                hintBtn.id = `hint-btn-${q.id}`;
+                hintBtn.className = "no-print text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full font-semibold hover:bg-yellow-100 hover:text-yellow-700 transition-colors flex items-center gap-1 border border-slate-200";
+                hintBtn.innerHTML = `💡 Pista IA`;
+                hintBtn.onclick = () => getAIHint(q, `hint-btn-${q.id}`, `hint-output-${q.id}`);
+                header.appendChild(hintBtn);
+
+                card.appendChild(header);
+
+                // Output Hint
+                const hintOutput = document.createElement('div');
+                hintOutput.id = `hint-output-${q.id}`;
+                hintOutput.className = "hidden no-print mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800 prose";
+                card.appendChild(hintOutput);
+
+                // Pregunta
+                const questionBody = document.createElement('div');
+                questionBody.className = "mb-6";
+                questionBody.innerHTML = `<p class="question-text">${q.text}</p>`;
+                card.appendChild(questionBody);
+
+                // Opciones
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = "grid grid-cols-1 md:grid-cols-2 gap-3";
+
+                q.options.forEach((optText, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn flex items-center p-3 border-2 border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 text-left group w-full";
+
+                    const letterSpan = document.createElement('span');
+                    letterSpan.className = "flex-shrink-0 w-8 h-8 flex items-center justify-center bg-slate-100 text-slate-500 font-bold rounded mr-3 group-hover:bg-slate-200 print:border print:border-black print:text-black";
+                    letterSpan.innerText = letters[idx];
+
+                    const textSpan = document.createElement('span');
+                    textSpan.className = "font-medium text-slate-700 print:text-black";
+                    textSpan.innerText = optText;
+
+                    btn.appendChild(letterSpan);
+                    btn.appendChild(textSpan);
+
+                    // Lógica de respuesta
+                    btn.onclick = () => handleAnswer(q, idx, btn, card, optionsDiv);
+
+                    optionsDiv.appendChild(btn);
+                });
+                card.appendChild(optionsDiv);
+
+                // Feedback
+                const feedback = document.createElement('div');
+                feedback.id = `feedback-${q.id}`;
+                feedback.className = "hidden mt-4 p-4 rounded-lg bg-slate-50 text-sm border-l-4 border-slate-400 no-print";
+
+                const aiBtn = `<button id="explain-btn-${q.id}" class="mt-2 text-xs bg-white border border-slate-300 px-2 py-1 rounded hover:bg-slate-100 transition-colors flex items-center gap-1 font-semibold text-slate-600 ml-auto" onclick="getAIAnalysis(questions[${index}], 'explain-btn-${q.id}', 'explain-output-${q.id}')">🧠 Explicación Detallada</button>`;
+
+                feedback.innerHTML = `
+                    <div class="flex flex-col gap-2">
+                        <div><strong class="text-slate-900">Solución:</strong> ${q.explanation}</div>
+                        ${aiBtn}
+                    </div>
+                    <div id="explain-output-${q.id}" class="hidden mt-3 pt-3 border-t border-slate-200 prose"></div>
+                `;
+                card.appendChild(feedback);
+
+                quizContainer.appendChild(card);
+
+                // Soluciones Impresión
+                const solItem = document.createElement('div');
+                solItem.className = "border-b border-gray-300 pb-2 mb-2 break-inside-avoid";
+                solItem.innerHTML = `<div class="flex justify-between"><span class="font-bold">P${index + 1} (${q.category})</span> <span class="font-bold bg-slate-200 px-2 rounded border border-black">${letters[q.correctIdx]}</span></div><p class="text-xs text-slate-600 mt-1">${q.explanation}</p>`;
+                solutionsList.appendChild(solItem);
+            });
+
+            scoreBadge.classList.remove('hidden');
+            scoreBadge.innerText = `0 / ${questions.length}`;
+        }
+
+        function handleAnswer(q, selectedIdx, btn, card, container) {
+            container.querySelectorAll('button').forEach(b => b.disabled = true);
+            const fb = card.querySelector(`#feedback-${q.id}`);
+            fb.classList.remove('hidden');
+            answeredCount++;
+
+            const isCorrect = selectedIdx === q.correctIdx;
+
+            if (isCorrect) {
+                currentScore++;
+                btn.classList.add('bg-green-100', 'border-green-500');
+                btn.querySelector('span:first-child').classList.add('bg-green-200', 'text-green-800');
+                fb.classList.add('bg-green-50', 'border-green-500', 'text-green-800');
+            } else {
+                btn.classList.add('bg-red-100', 'border-red-500');
+                btn.querySelector('span:first-child').classList.add('bg-red-200', 'text-red-800');
+                fb.classList.add('bg-red-50', 'border-red-500', 'text-red-800');
+
+                // Marcar la correcta
+                const correctBtn = container.querySelectorAll('button')[q.correctIdx];
+                correctBtn.classList.add('ring-2', 'ring-green-400', 'bg-green-50');
+            }
+
+            scoreBadge.innerText = `${currentScore} / ${questions.length}`;
+
+            if (answeredCount === questions.length) {
+                setTimeout(() => {
+                    document.getElementById('final-modal').classList.remove('hidden');
+                    document.getElementById('final-score').innerText = `${currentScore}/${questions.length}`;
+
+                    const msg = currentScore >= 5 ? (currentScore >= 8 ? "¡Excelente nivel! Estás listo." : "Buen trabajo, a seguir practicando.") : "Necesitas reforzar varias áreas.";
+                    document.getElementById('final-message').innerText = msg;
+                }, 1000);
+            }
+        }
+
+        setTimeout(renderQuiz, 500);
+    </script>
+</body>
+
+</html>

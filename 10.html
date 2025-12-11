@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Psicotécnico: Series Abstractas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .shape-stroke {
+            stroke: #1e293b;
+            stroke-width: 2;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .shape-fill {
+            fill: #1e293b;
+            stroke: none;
+        }
+
+        .shape-fill-white {
+            fill: white;
+            stroke: #1e293b;
+            stroke-width: 2;
+        }
+
+        .box-border {
+            fill: none;
+            stroke: #475569;
+            stroke-width: 2;
+        }
+
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card-shadow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .series-row {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .prose p {
+            margin-bottom: 0.5em;
+        }
+
+        .prose strong {
+            color: #0f766e;
+        }
+
+        @media print {
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .card-shadow {
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+                break-inside: avoid;
+            }
+
+            #quiz-container {
+                max-width: 100% !important;
+            }
+
+            button {
+                border: 1px solid #000 !important;
+                background: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-20 print:bg-white print:pb-0">
+
+    <header
+        class="bg-teal-900 text-white p-6 shadow-lg mb-8 sticky top-0 z-50 print:static print:bg-white print:text-black print:border-b-2 print:border-black">
+        <div class="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
+                    Razonamiento Abstracto 12
+                    <span
+                        class="bg-teal-500 text-white text-xs px-2 py-1 rounded-full uppercase tracking-wider font-bold">Series</span>
+                </h1>
+                <p class="text-teal-200 text-sm mt-1 print:text-slate-600">Descubre la figura que continúa la secuencia
+                </p>
+            </div>
+
+            <div class="flex gap-4 items-center flex-wrap justify-center">
+                <button id="config-btn" onclick="configureApiKey()"
+                    class="no-print text-sm bg-teal-800 hover:bg-teal-700 text-white px-3 py-1 rounded transition-colors flex items-center gap-2 border border-teal-700">
+                    <span id="key-status" class="w-2 h-2 rounded-full bg-red-400"></span>
+                    Configurar API
+                </button>
+
+                <button onclick="window.print()"
+                    class="no-print flex items-center gap-2 bg-white text-teal-900 px-4 py-2 rounded-lg font-bold hover:bg-teal-50 transition-colors shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                        </path>
+                    </svg>
+                    Imprimir
+                </button>
+
+                <div id="score-badge"
+                    class="no-print bg-teal-500 text-white px-4 py-2 rounded-full font-bold shadow-md hidden">
+                    0 / 10
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 space-y-8 print:max-w-full print:px-0">
+        <!-- Instrucciones -->
+        <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-teal-500 print:border-black">
+            <h3 class="font-bold text-lg mb-2">Instrucciones:</h3>
+            <p class="text-sm">
+                En cada ejercicio encontrará una fila de 4 figuras (PROBLEMA) que siguen una ley lógica (movimiento,
+                rotación, alternancia...).
+                Su tarea es elegir entre las opciones (A, B, C, D, E) la figura que debería ir en la <strong>quinta
+                    posición</strong> para continuar la serie.
+            </p>
+        </div>
+
+        <div id="quiz-container" class="space-y-8">
+            <div class="text-center py-20 no-print">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-teal-900 mx-auto"></div>
+                <p class="mt-4 text-slate-600">Generando series lógicas...</p>
+            </div>
+        </div>
+
+        <div id="solutions-section" class="hidden print:block print-break-before">
+            <h2 class="text-2xl font-bold mb-6 border-b-2 border-black pb-2">Solucionario</h2>
+            <div id="solutions-list" class="grid grid-cols-1 gap-4"></div>
+        </div>
+    </main>
+
+    <div id="final-modal"
+        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4 no-print">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full shadow-2xl text-center transform scale-95 transition-transform duration-300"
+            id="modal-content">
+            <div class="w-16 h-16 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold mb-2">¡Test Finalizado!</h2>
+            <div class="text-4xl font-black text-slate-800 mb-6" id="final-score">0/10</div>
+            <p id="final-message" class="mb-6 text-sm font-medium text-slate-500"></p>
+            <button onclick="location.reload()"
+                class="w-full bg-teal-900 text-white py-3 rounded-lg font-bold hover:bg-teal-800 transition-colors">Nuevo
+                Intento</button>
+        </div>
+    </div>
+
+    <script>
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        let apiKey = localStorage.getItem("gemini_api_key") || "";
+
+        document.addEventListener('DOMContentLoaded', updateKeyStatus);
+
+        function updateKeyStatus() {
+            const statusDot = document.getElementById('key-status');
+            const configBtn = document.getElementById('config-btn');
+            if (apiKey && apiKey.startsWith("AIza")) {
+                statusDot.classList.replace('bg-red-400', 'bg-green-400');
+                configBtn.title = "API Key activa";
+            } else {
+                statusDot.classList.replace('bg-green-400', 'bg-red-400');
+                configBtn.title = "API Key no configurada";
+            }
+        }
+
+        async function configureApiKey() {
+            const key = prompt("Introduce tu Gemini API Key:", "");
+            if (key) {
+                if (key.trim().startsWith("AIza")) {
+                    apiKey = key.trim();
+                    localStorage.setItem("gemini_api_key", apiKey);
+                    alert("✅ API Key guardada.");
+                    updateKeyStatus();
+                } else { alert("⚠️ Clave no válida."); }
+            } else if (key === "") {
+                if (confirm("¿Borrar API Key?")) {
+                    apiKey = "";
+                    localStorage.removeItem("gemini_api_key");
+                    updateKeyStatus();
+                }
+            }
+        }
+
+        async function callGemini(promptText) {
+            if (!apiKey) { configureApiKey(); if (!apiKey) return "⚠️ Requiere API Key."; }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                });
+                const data = await response.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text || "Error en respuesta.";
+            } catch (error) { return "Error de conexión."; }
+        }
+
+        async function getAIHint(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+            btn.disabled = true; btn.innerHTML = `✨ Pensando...`;
+            output.classList.remove('hidden'); output.innerHTML = "<em>Consultando a la IA...</em>";
+
+            const prompt = `Actúa como profesor de psicotécnicos. Da una pista sobre la serie lógica visual:
+            Tipo: "${question.type}".
+            Patrón: "${question.explanation}".
+            No des la solución (A, B, C...), solo indica en qué fijarse (ej: "Mira cómo gira la línea", "Cuenta los puntos").`;
+
+            output.innerHTML = marked.parse(await callGemini(prompt));
+            btn.innerHTML = `✨ Pista IA`; btn.disabled = false;
+        }
+
+        async function getAIAnalysis(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+            btn.disabled = true; btn.innerHTML = `🧠 Analizando...`;
+            output.classList.remove('hidden'); output.innerHTML = "<em>Redactando explicación...</em>";
+
+            const prompt = `Explica detalladamente la lógica de esta serie de figuras abstractas.
+            Tipo: "${question.type}".
+            Secuencia lógica: ${question.explanation}.
+            Explica paso a paso qué ocurre de la figura 1 a la 4 y qué debe tener la 5.`;
+
+            output.innerHTML = marked.parse(await callGemini(prompt));
+            btn.innerHTML = `✨ Explicación Detallada`; btn.disabled = false;
+        }
+
+        // --- MOTOR GRÁFICO DE SERIES (SVG) ---
+        function createSeriesSVG(config, stepIndex, size = 80) {
+            const svg = document.createElementNS(SVG_NS, "svg");
+            svg.setAttribute("width", size); svg.setAttribute("height", size); svg.setAttribute("viewBox", "0 0 100 100");
+            svg.classList.add("inline-block", "bg-white");
+
+            // Marco cuadrado
+            const border = document.createElementNS(SVG_NS, "rect");
+            border.setAttribute("x", "2"); border.setAttribute("y", "2");
+            border.setAttribute("width", "96"); border.setAttribute("height", "96");
+            border.classList.add("box-border");
+            svg.appendChild(border);
+
+            const s = "shape-stroke";
+            const f = "shape-fill";
+            const fw = "shape-fill-white";
+
+            // --- LÓGICA DE RENDERIZADO SEGÚN CONFIGURACIÓN ---
+            // config = { type: 'rotation', element: 'line', startAngle: 0, step: 45, ... }
+
+            if (config.type === 'rotation_line') {
+                // Línea girando desde el centro
+                const angle = (config.startAngle + (stepIndex * config.step)) % 360;
+                const g = document.createElementNS(SVG_NS, "g");
+                g.setAttribute("transform", `rotate(${angle}, 50, 50)`);
+                const line = document.createElementNS(SVG_NS, "line");
+                line.setAttribute("x1", "50"); line.setAttribute("y1", "50");
+                line.setAttribute("x2", "50"); line.setAttribute("y2", "10");
+                line.classList.add(s);
+                g.appendChild(line);
+                // Cabeza de la línea (opcional)
+                if (config.head === 'circle') {
+                    const c = document.createElementNS(SVG_NS, "circle");
+                    c.setAttribute("cx", "50"); c.setAttribute("cy", "10"); c.setAttribute("r", "5"); c.classList.add(f);
+                    g.appendChild(c);
+                }
+                svg.appendChild(g);
+            }
+
+            else if (config.type === 'corner_movement') {
+                // Objeto moviéndose por las esquinas (0:TL, 1:TR, 2:BR, 3:BL)
+                const corners = [{ x: 20, y: 20 }, { x: 80, y: 20 }, { x: 80, y: 80 }, { x: 20, y: 80 }];
+                const posIndex = (config.startPos + (stepIndex * config.step)) % 4;
+                const pos = corners[posIndex]; // Ajustar índice positivo
+                const finalPos = corners[(posIndex + 400) % 4]; // asegurar positivo
+
+                if (config.element === 'square_black') {
+                    const r = document.createElementNS(SVG_NS, "rect");
+                    r.setAttribute("x", finalPos.x - 10); r.setAttribute("y", finalPos.y - 10);
+                    r.setAttribute("width", "20"); r.setAttribute("height", "20");
+                    r.classList.add(f);
+                    svg.appendChild(r);
+                } else if (config.element === 'circle_white') {
+                    const c = document.createElementNS(SVG_NS, "circle");
+                    c.setAttribute("cx", finalPos.x); c.setAttribute("cy", finalPos.y);
+                    c.setAttribute("r", "10");
+                    c.classList.add(fw);
+                    svg.appendChild(c);
+                }
+            }
+
+            else if (config.type === 'accumulation') {
+                // Líneas que se suman
+                const count = config.startCount + stepIndex;
+                for (let i = 0; i < count; i++) {
+                    const l = document.createElementNS(SVG_NS, "line");
+                    l.setAttribute("x1", 10 + (i * 15)); l.setAttribute("y1", "10");
+                    l.setAttribute("x2", 10 + (i * 15)); l.setAttribute("y2", "90");
+                    l.classList.add(s);
+                    svg.appendChild(l);
+                }
+            }
+
+            else if (config.type === 'alternation_color') {
+                // Figura central cambia de color (B/N)
+                const isBlack = (stepIndex % 2) === 0; // Par negro, impar blanco (o configurable)
+                const c = document.createElementNS(SVG_NS, "circle");
+                c.setAttribute("cx", "50"); c.setAttribute("cy", "50"); c.setAttribute("r", "30");
+                c.classList.add(isBlack ? f : fw);
+                svg.appendChild(c);
+            }
+
+            else if (config.type === 'clock_hands') {
+                // Dos manecillas independientes
+                const ang1 = (config.h1Start + (stepIndex * config.h1Step)) % 360;
+                const ang2 = (config.h2Start + (stepIndex * config.h2Step)) % 360;
+
+                // Mano 1
+                const g1 = document.createElementNS(SVG_NS, "g");
+                g1.setAttribute("transform", `rotate(${ang1}, 50, 50)`);
+                const l1 = document.createElementNS(SVG_NS, "line");
+                l1.setAttribute("x1", "50"); l1.setAttribute("y1", "50"); l1.setAttribute("x2", "50"); l1.setAttribute("y2", "10");
+                l1.classList.add(s); g1.appendChild(l1);
+                const c1 = document.createElementNS(SVG_NS, "circle"); c1.setAttribute("cx", "50"); c1.setAttribute("cy", "10"); c1.setAttribute("r", "4"); c1.classList.add(f); g1.appendChild(c1);
+                svg.appendChild(g1);
+
+                // Mano 2
+                const g2 = document.createElementNS(SVG_NS, "g");
+                g2.setAttribute("transform", `rotate(${ang2}, 50, 50)`);
+                const l2 = document.createElementNS(SVG_NS, "line");
+                l2.setAttribute("x1", "50"); l2.setAttribute("y1", "50"); l2.setAttribute("x2", "50"); l2.setAttribute("y2", "10");
+                l2.classList.add(s);
+                // Diferenciar mano 2 con punta hueca
+                const c2 = document.createElementNS(SVG_NS, "rect"); c2.setAttribute("x", "46"); c2.setAttribute("y", "10"); c2.setAttribute("width", "8"); c2.setAttribute("height", "8"); c2.classList.add(fw);
+                g2.appendChild(l2); g2.appendChild(c2);
+                svg.appendChild(g2);
+            }
+
+            return svg;
+        }
+
+        // --- GENERACIÓN DE PREGUNTAS ---
+        const questions = [
+            {
+                id: 1, title: 'Rotación Simple',
+                type: 'rotation_line',
+                config: { type: 'rotation_line', startAngle: 0, step: 45, head: 'circle' },
+                // Series: 0, 45, 90, 135 -> Resp: 180
+                explanation: "La línea gira 45º en sentido horario. 0º -> 45º -> 90º -> 135º. La siguiente posición es 180º (hacia abajo).",
+                options: [
+                    { stepIndex: 4, correct: true }, // 180
+                    { stepIndex: 2, correct: false }, // 90
+                    { stepIndex: 6, correct: false }, // 270
+                    { stepIndex: 0, correct: false }, // 0
+                    { stepIndex: 5, correct: false }  // 225
+                ]
+            },
+            {
+                id: 2, title: 'Movimiento de Esquinas',
+                type: 'corner_movement',
+                config: { type: 'corner_movement', element: 'square_black', startPos: 0, step: 1 },
+                // Series: TL, TR, BR, BL -> Resp: TL
+                explanation: "El cuadrado negro se mueve una esquina en sentido horario. Arriba-Izq -> Arriba-Der -> Abajo-Der -> Abajo-Izq. Toca volver a Arriba-Izquierda.",
+                options: [
+                    { stepIndex: 4, correct: true }, // TL
+                    { stepIndex: 1, correct: false }, // TR
+                    { stepIndex: 2, correct: false }, // BR
+                    { stepIndex: 3, correct: false }, // BL
+                    { stepIndex: 5, correct: false }  // TR (repe)
+                ]
+            },
+            {
+                id: 3, title: 'Acumulación',
+                type: 'accumulation',
+                config: { type: 'accumulation', startCount: 1 },
+                // Series: 1, 2, 3, 4 -> Resp: 5
+                explanation: "Aparece una línea vertical nueva en cada paso. 1 -> 2 -> 3 -> 4. La respuesta debe tener 5 líneas.",
+                options: [
+                    { stepIndex: 4, correct: true },
+                    { stepIndex: 2, correct: false },
+                    { stepIndex: 1, correct: false },
+                    { stepIndex: 5, correct: false }, // 6 lineas
+                    { stepIndex: 3, correct: false }
+                ]
+            },
+            {
+                id: 4, title: 'Alternancia Color',
+                type: 'alternation_color',
+                config: { type: 'alternation_color' },
+                // Series: Negro, Blanco, Negro, Blanco -> Resp: Negro
+                explanation: "El círculo central cambia de color alternativamente: Negro -> Blanco -> Negro -> Blanco. Toca Negro.",
+                options: [
+                    { stepIndex: 4, correct: true }, // Negro
+                    { stepIndex: 5, correct: false }, // Blanco
+                    { stepIndex: 7, correct: false }, // Blanco
+                    { stepIndex: 9, correct: false }, // Blanco
+                    { stepIndex: 1, correct: false } // Blanco
+                ]
+            },
+            {
+                id: 5, title: 'Doble Giro (Reloj)',
+                type: 'clock_hands',
+                config: { type: 'clock_hands', h1Start: 0, h1Step: 90, h2Start: 0, h2Step: 45 },
+                // H1: 0, 90, 180, 270 -> 0
+                // H2: 0, 45, 90, 135 -> 180
+                explanation: "Hay dos elementos. El punto negro gira 90º. El cuadrado blanco gira 45º. Posición 5: Punto en 0º (360) y Cuadrado en 180º.",
+                options: [
+                    { stepIndex: 4, correct: true },
+                    { stepIndex: 3, correct: false },
+                    { stepIndex: 2, correct: false },
+                    { stepIndex: 1, correct: false },
+                    { stepIndex: 5, correct: false }
+                ]
+            },
+            {
+                id: 6, title: 'Movimiento Antihorario',
+                type: 'corner_movement',
+                config: { type: 'corner_movement', element: 'circle_white', startPos: 3, step: -1 },
+                // BL, BR, TR, TL -> BL
+                explanation: "El círculo blanco se mueve en sentido antihorario una esquina. Abajo-Izq -> Abajo-Der -> Arriba-Der -> Arriba-Izq. Toca Abajo-Izq.",
+                options: [
+                    { stepIndex: 4, correct: true },
+                    { stepIndex: 3, correct: false },
+                    { stepIndex: 2, correct: false },
+                    { stepIndex: 1, correct: false },
+                    { stepIndex: 0, correct: false } // Igual a 4 pero conceptualmente inicio
+                ]
+            },
+            {
+                id: 7, title: 'Rotación Negativa',
+                type: 'rotation_line',
+                config: { type: 'rotation_line', startAngle: 180, step: -45, head: 'circle' },
+                // 180, 135, 90, 45 -> 0
+                explanation: "La línea gira 45º en sentido antihorario (hacia atrás). Sur -> Sureste -> Este -> Noreste. Toca Norte (0º).",
+                options: [
+                    { stepIndex: 4, correct: true },
+                    { stepIndex: 3, correct: false },
+                    { stepIndex: 2, correct: false },
+                    { stepIndex: 5, correct: false },
+                    { stepIndex: 1, correct: false }
+                ]
+            },
+            {
+                id: 8, title: 'Salto de Esquina',
+                type: 'corner_movement',
+                config: { type: 'corner_movement', element: 'square_black', startPos: 0, step: 2 },
+                // TL, BR, TL, BR -> TL
+                explanation: "El cuadrado salta a la esquina opuesta (o avanza 2 pasos). Arriba-Izq -> Abajo-Der -> Arriba-Izq -> Abajo-Der. Toca Arriba-Izq.",
+                options: [
+                    { stepIndex: 4, correct: true },
+                    { stepIndex: 3, correct: false },
+                    { stepIndex: 1, correct: false }, // Mismo incorrecto
+                    { stepIndex: 5, correct: false }, // Mismo incorrecto
+                    { stepIndex: 2, correct: false }
+                ]
+            },
+            {
+                id: 9, title: 'Giro Rápido',
+                type: 'clock_hands',
+                config: { type: 'clock_hands', h1Start: 0, h1Step: 135, h2Start: 0, h2Step: 0 }, // H2 quieta
+                // H1: 0, 135, 270, 45 -> 180
+                explanation: "El elemento circular gira 135º cada vez. El cuadrado se queda quieto en el norte. 0 -> 135 -> 270 -> 45. Toca 45+135 = 180º (Sur).",
+                options: [
+                    { stepIndex: 4, correct: true },
+                    { stepIndex: 3, correct: false },
+                    { stepIndex: 2, correct: false },
+                    { stepIndex: 1, correct: false },
+                    { stepIndex: 0, correct: false }
+                ]
+            },
+            {
+                id: 10, title: 'Serie Decreciente',
+                type: 'accumulation',
+                config: { type: 'accumulation', startCount: 5, step: -1 }, // Hack manual abajo
+                // Manual override for logic because accumulation generator is additive
+                explanation: "Las líneas disminuyen de una en una. 5 -> 4 -> 3 -> 2. Toca 1 línea.",
+                manual: true,
+                options: [
+                    { val: 1, correct: true },
+                    { val: 3, correct: false },
+                    { val: 4, correct: false },
+                    { val: 2, correct: false },
+                    { val: 0, correct: false }
+                ]
+            }
+        ];
+
+        // --- RENDERIZADO ---
+        const quizContainer = document.getElementById('quiz-container');
+        const scoreBadge = document.getElementById('score-badge');
+        const solutionsList = document.getElementById('solutions-list');
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        let currentScore = 0; let answeredCount = 0;
+
+        function renderQuiz() {
+            quizContainer.innerHTML = ''; solutionsList.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-lg p-6 card-shadow fade-in border border-slate-200 print:shadow-none print:border-black print:mb-8";
+
+                // Header
+                const header = document.createElement('div');
+                header.className = "mb-4 border-b border-slate-100 pb-2 print:border-black flex justify-between items-center";
+                header.innerHTML = `<h3 class="text-lg font-bold text-slate-700 print:text-black">${q.title}</h3>`;
+                const hintBtn = document.createElement('button');
+                hintBtn.id = `hint-btn-${q.id}`;
+                hintBtn.className = "no-print text-sm bg-teal-100 text-teal-700 px-3 py-1 rounded-full font-semibold hover:bg-teal-200 transition-colors flex items-center gap-1";
+                hintBtn.innerHTML = `✨ Pista IA`; hintBtn.onclick = () => getAIHint(q, `hint-btn-${q.id}`, `hint-output-${q.id}`);
+                header.appendChild(hintBtn);
+                card.appendChild(header);
+
+                // Hint Output
+                const hintOutput = document.createElement('div');
+                hintOutput.id = `hint-output-${q.id}`;
+                hintOutput.className = "hidden no-print mb-4 p-3 bg-teal-50 border border-teal-100 rounded-lg text-sm text-teal-800 prose";
+                card.appendChild(hintOutput);
+
+                // SERIES (PROBLEMA)
+                const problemDiv = document.createElement('div');
+                problemDiv.className = "mb-6";
+                problemDiv.innerHTML = `<div class="text-xs font-bold text-slate-400 mb-2">SERIE PROBLEMA:</div>`;
+                const row = document.createElement('div');
+                row.className = "series-row";
+
+                // 4 Pasos
+                for (let i = 0; i < 4; i++) {
+                    if (q.manual) {
+                        // Hack para la pregunta 10 (Resta)
+                        const svg = document.createElementNS(SVG_NS, "svg");
+                        svg.setAttribute("width", 80); svg.setAttribute("height", 80); svg.setAttribute("viewBox", "0 0 100 100"); svg.classList.add("inline-block", "bg-white");
+                        const b = document.createElementNS(SVG_NS, "rect"); b.setAttribute("x", 2); b.setAttribute("y", 2); b.setAttribute("width", 96); b.setAttribute("height", 96); b.classList.add("box-border"); svg.appendChild(b);
+                        const lines = 5 - i;
+                        for (let k = 0; k < lines; k++) {
+                            const l = document.createElementNS(SVG_NS, "line");
+                            l.setAttribute("x1", 10 + (k * 15)); l.setAttribute("y1", "10"); l.setAttribute("x2", 10 + (k * 15)); l.setAttribute("y2", "90"); l.classList.add("shape-stroke"); svg.appendChild(l);
+                        }
+                        row.appendChild(svg);
+                    } else {
+                        row.appendChild(createSeriesSVG(q.config, i));
+                    }
+                }
+                // Interrogación
+                const qBox = document.createElement('div');
+                qBox.className = "w-20 h-20 border-2 border-dashed border-teal-400 flex items-center justify-center text-2xl font-bold text-teal-600 bg-teal-50";
+                qBox.innerText = "?";
+                row.appendChild(qBox);
+
+                problemDiv.appendChild(row);
+                card.appendChild(problemDiv);
+
+                // OPCIONES
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = "grid grid-cols-3 md:grid-cols-5 gap-4";
+
+                q.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "flex flex-col items-center justify-center p-2 border-2 border-slate-200 rounded-lg hover:bg-slate-50 transition-all group relative";
+                    btn.innerHTML = `<span class="absolute top-1 left-2 text-xs font-bold text-slate-400 print:text-black">${letters[idx]}</span>`;
+
+                    if (q.manual) {
+                        const svg = document.createElementNS(SVG_NS, "svg");
+                        svg.setAttribute("width", 60); svg.setAttribute("height", 60); svg.setAttribute("viewBox", "0 0 100 100"); svg.classList.add("inline-block", "bg-white");
+                        const b = document.createElementNS(SVG_NS, "rect"); b.setAttribute("x", 2); b.setAttribute("y", 2); b.setAttribute("width", 96); b.setAttribute("height", 96); b.classList.add("box-border"); svg.appendChild(b);
+                        for (let k = 0; k < opt.val; k++) {
+                            const l = document.createElementNS(SVG_NS, "line");
+                            l.setAttribute("x1", 10 + (k * 15)); l.setAttribute("y1", "10"); l.setAttribute("x2", 10 + (k * 15)); l.setAttribute("y2", "90"); l.classList.add("shape-stroke"); svg.appendChild(l);
+                        }
+                        btn.appendChild(svg);
+                    } else {
+                        btn.appendChild(createSeriesSVG(q.config, opt.stepIndex, 60));
+                    }
+
+                    btn.onclick = () => handleAnswer(q, opt, btn, card, optionsDiv);
+                    optionsDiv.appendChild(btn);
+                });
+                card.appendChild(optionsDiv);
+
+                // Feedback
+                const feedback = document.createElement('div');
+                feedback.id = `feedback-${q.id}`;
+                feedback.className = "hidden mt-4 p-4 rounded-lg bg-slate-100 text-sm border-l-4 no-print";
+                const aiBtn = `<button id="explain-btn-${q.id}" class="mt-2 text-xs bg-white border border-slate-300 px-2 py-1 rounded hover:bg-slate-50 transition-colors flex items-center gap-1 font-semibold text-slate-600" onclick="getAIAnalysis(questions[${index}], 'explain-btn-${q.id}', 'explain-output-${q.id}')">🧠 Explicación Detallada</button>`;
+                feedback.innerHTML = `<strong class="block mb-1">Lógica:</strong> ${q.explanation} ${aiBtn} <div id="explain-output-${q.id}" class="hidden mt-3 prose"></div>`;
+                card.appendChild(feedback);
+
+                quizContainer.appendChild(card);
+
+                // Soluciones Impresión
+                const solItem = document.createElement('div');
+                solItem.className = "border-b border-gray-300 pb-2 mb-2 break-inside-avoid";
+                const correctIdx = q.options.findIndex(o => o.correct);
+                solItem.innerHTML = `<div class="flex items-baseline gap-2"><span class="font-bold">P${index + 1}:</span> <span class="font-bold bg-slate-200 px-2 rounded print:border print:border-black">${letters[correctIdx]}</span></div><p class="text-sm italic">${q.explanation}</p>`;
+                solutionsList.appendChild(solItem);
+            });
+            scoreBadge.classList.remove('hidden');
+            scoreBadge.innerText = `0 / ${questions.length}`;
+        }
+
+        function handleAnswer(q, opt, btn, card, container) {
+            container.querySelectorAll('button').forEach(b => b.disabled = true);
+            const fb = card.querySelector(`#feedback-${q.id}`);
+            fb.classList.remove('hidden');
+            answeredCount++;
+
+            if (opt.correct) {
+                currentScore++;
+                btn.classList.add('bg-green-100', 'border-green-500');
+                fb.classList.add('bg-green-50', 'border-green-500', 'text-green-800');
+            } else {
+                btn.classList.add('bg-red-100', 'border-red-500');
+                fb.classList.add('bg-red-50', 'border-red-500', 'text-red-800');
+                q.options.forEach((o, i) => { if (o.correct) container.querySelectorAll('button')[i].classList.add('ring-2', 'ring-green-400', 'bg-green-50'); });
+            }
+            scoreBadge.innerText = `${currentScore} / ${questions.length}`;
+            if (answeredCount === questions.length) setTimeout(() => {
+                document.getElementById('final-modal').classList.remove('hidden');
+                document.getElementById('final-score').innerText = `${currentScore}/${questions.length}`;
+            }, 1000);
+        }
+
+        setTimeout(renderQuiz, 500);
+    </script>
+</body>
+
+</html>

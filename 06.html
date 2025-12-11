@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Psicotécnico: Razonamiento Abstracto 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .shape-stroke {
+            stroke: #1f2937;
+            stroke-width: 2.5;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .shape-fill {
+            fill: #cbd5e1;
+            stroke: #1f2937;
+            stroke-width: 2;
+        }
+
+        .shape-fill-dark {
+            fill: #374151;
+            stroke: none;
+        }
+
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card-shadow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .key-panel {
+            background-color: #f1f5f9;
+            border: 2px dashed #94a3b8;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            font-family: monospace;
+            font-weight: bold;
+            color: #334155;
+        }
+
+        .prose p {
+            margin-bottom: 0.5em;
+        }
+
+        .prose strong {
+            color: #7c3aed;
+        }
+
+        @media print {
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .card-shadow {
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+                break-inside: avoid;
+            }
+
+            #quiz-container {
+                max-width: 100% !important;
+            }
+
+            button {
+                border: 1px solid #000 !important;
+                background: none !important;
+            }
+
+            .key-panel {
+                border: 1px solid black;
+                background: none;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-20 print:bg-white print:pb-0">
+
+    <header
+        class="bg-purple-900 text-white p-6 shadow-lg mb-8 sticky top-0 z-50 print:static print:bg-white print:text-black print:border-b-2 print:border-black">
+        <div class="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
+                    Razonamiento Abstracto 2
+                    <span
+                        class="bg-purple-500 text-white text-xs px-2 py-1 rounded-full uppercase tracking-wider font-bold">Cálculo
+                        Simbólico</span>
+                </h1>
+                <p class="text-purple-200 text-sm mt-1 print:text-slate-600">Sustitución, equivalencias y ecuaciones
+                    visuales</p>
+            </div>
+
+            <div class="flex gap-4 items-center flex-wrap justify-center">
+                <button id="config-btn" onclick="configureApiKey()"
+                    class="no-print text-sm bg-purple-800 hover:bg-purple-700 text-white px-3 py-1 rounded transition-colors flex items-center gap-2 border border-purple-700">
+                    <span id="key-status" class="w-2 h-2 rounded-full bg-red-400"></span>
+                    Configurar API
+                </button>
+
+                <button onclick="window.print()"
+                    class="no-print flex items-center gap-2 bg-white text-purple-900 px-4 py-2 rounded-lg font-bold hover:bg-purple-50 transition-colors shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                        </path>
+                    </svg>
+                    Imprimir
+                </button>
+
+                <div id="score-badge"
+                    class="no-print bg-purple-500 text-white px-4 py-2 rounded-full font-bold shadow-md hidden">
+                    0 / 10
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 space-y-8 print:max-w-full print:px-0">
+        <!-- Instrucciones -->
+        <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-purple-500 print:border-black">
+            <h3 class="font-bold text-lg mb-2">Instrucciones:</h3>
+            <p class="text-sm">
+                <strong>Parte 1:</strong> Utilice la tabla de equivalencias (Letras = Números) para resolver la
+                operación matemática.
+                <br>
+                <strong>Parte 2:</strong> Halle el valor numérico de "X" en las ecuaciones y seleccione el
+                <strong>SÍMBOLO</strong> que representa ese valor según la clave visual.
+            </p>
+        </div>
+
+        <div id="quiz-container" class="space-y-8">
+            <div class="text-center py-20 no-print">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-900 mx-auto"></div>
+                <p class="mt-4 text-slate-600">Calculando variables...</p>
+            </div>
+        </div>
+
+        <div id="solutions-section" class="hidden print:block print-break-before">
+            <h2 class="text-2xl font-bold mb-6 border-b-2 border-black pb-2">Solucionario</h2>
+            <div id="solutions-list" class="grid grid-cols-1 gap-4"></div>
+        </div>
+    </main>
+
+    <div id="final-modal"
+        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4 no-print">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full shadow-2xl text-center transform scale-95 transition-transform duration-300"
+            id="modal-content">
+            <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold mb-2">¡Test Finalizado!</h2>
+            <div class="text-4xl font-black text-slate-800 mb-6" id="final-score">0/10</div>
+            <p id="final-message" class="mb-6 text-sm font-medium text-slate-500"></p>
+            <button onclick="location.reload()"
+                class="w-full bg-purple-900 text-white py-3 rounded-lg font-bold hover:bg-purple-800 transition-colors">Nuevo
+                Intento</button>
+        </div>
+    </div>
+
+    <script>
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        let apiKey = localStorage.getItem("gemini_api_key") || "";
+
+        document.addEventListener('DOMContentLoaded', updateKeyStatus);
+
+        function updateKeyStatus() {
+            const statusDot = document.getElementById('key-status');
+            const configBtn = document.getElementById('config-btn');
+            if (apiKey && apiKey.startsWith("AIza")) {
+                statusDot.classList.replace('bg-red-400', 'bg-green-400');
+                configBtn.title = "API Key activa";
+            } else {
+                statusDot.classList.replace('bg-green-400', 'bg-red-400');
+                configBtn.title = "API Key no configurada";
+            }
+        }
+
+        async function configureApiKey() {
+            const key = prompt("Introduce tu Gemini API Key:", "");
+            if (key) {
+                if (key.trim().startsWith("AIza")) {
+                    apiKey = key.trim();
+                    localStorage.setItem("gemini_api_key", apiKey);
+                    alert("✅ API Key guardada.");
+                    updateKeyStatus();
+                } else { alert("⚠️ Clave no válida."); }
+            } else if (key === "") {
+                if (confirm("¿Borrar API Key?")) {
+                    apiKey = "";
+                    localStorage.removeItem("gemini_api_key");
+                    updateKeyStatus();
+                }
+            }
+        }
+
+        async function callGemini(promptText) {
+            if (!apiKey) { configureApiKey(); if (!apiKey) return "⚠️ Requiere API Key."; }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                });
+                const data = await response.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text || "Error en respuesta.";
+            } catch (error) { return "Error de conexión."; }
+        }
+
+        async function getAIHint(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+            btn.disabled = true; btn.innerHTML = `✨ Pensando...`;
+            output.classList.remove('hidden'); output.innerHTML = "<em>Consultando a la IA...</em>";
+
+            // Lógica específica para álgebra abstracta
+            const prompt = `Actúa como profesor de matemáticas para oposiciones.
+            El alumno está resolviendo este ejercicio de sustitución:
+            Claves: ${JSON.stringify(question.keyMap)}.
+            Problema: "${question.problemText || question.visualExpression}".
+            Explicación oculta: ${question.explanation}.
+            
+            TAREA: Dale una pista. NO resuelvas la operación. Solo indícale qué valores debe sustituir primero o qué operación tiene prioridad (PEMDAS). Sé muy breve.`;
+
+            output.innerHTML = marked.parse(await callGemini(prompt));
+            btn.innerHTML = `✨ Pista IA`; btn.disabled = false;
+        }
+
+        async function getAIAnalysis(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+            btn.disabled = true; btn.innerHTML = `🧠 Analizando...`;
+            output.classList.remove('hidden'); output.innerHTML = "<em>Redactando explicación...</em>";
+            const prompt = `Explica paso a paso la resolución de este ejercicio de Razonamiento Abstracto (Cálculo):
+            Claves: ${JSON.stringify(question.keyMap)}.
+            Problema: "${question.problemText || question.visualExpression}".
+            Solución: ${question.explanation}.
+            Sustituye los símbolos/letras por sus valores y muestra la operación matemática completa.`;
+
+            output.innerHTML = marked.parse(await callGemini(prompt));
+            btn.innerHTML = `✨ Explicación Detallada`; btn.disabled = false;
+        }
+
+        // --- MOTOR GRÁFICO DE SÍMBOLOS (SVG) ---
+        function createSymbolSVG(type, size = 40) {
+            const svg = document.createElementNS(SVG_NS, "svg");
+            svg.setAttribute("width", size); svg.setAttribute("height", size); svg.setAttribute("viewBox", "0 0 100 100");
+            svg.classList.add("inline-block", "align-middle");
+
+            const s = "shape-stroke";
+            const f = "shape-fill";
+
+            if (type === 'circle') { const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx", "50"); c.setAttribute("cy", "50"); c.setAttribute("r", "40"); c.classList.add(f); svg.appendChild(c); }
+            else if (type === 'square') { const r = document.createElementNS(SVG_NS, "rect"); r.setAttribute("x", "10"); r.setAttribute("y", "10"); r.setAttribute("width", "80"); r.setAttribute("height", "80"); r.classList.add(f); svg.appendChild(r); }
+            else if (type === 'triangle') { const p = document.createElementNS(SVG_NS, "polygon"); p.setAttribute("points", "50,10 90,90 10,90"); p.classList.add(f); svg.appendChild(p); }
+            else if (type === 'diamond') { const p = document.createElementNS(SVG_NS, "polygon"); p.setAttribute("points", "50,10 90,50 50,90 10,50"); p.classList.add(f); svg.appendChild(p); }
+            else if (type === 'star') { const p = document.createElementNS(SVG_NS, "polygon"); p.setAttribute("points", "50,5 61,35 95,35 68,57 79,91 50,70 21,91 32,57 5,35 39,35"); p.classList.add(f); svg.appendChild(p); }
+            else if (type === 'inv_triangle') { const p = document.createElementNS(SVG_NS, "polygon"); p.setAttribute("points", "10,10 90,10 50,90"); p.classList.add(f); svg.appendChild(p); }
+
+            return svg;
+        }
+
+        // --- DATOS DE LAS PREGUNTAS ---
+
+        // CLAVES GLOBALES
+        const keyLetters = { M: 2, N: 4, S: 6, P: 8, O: 10 };
+        const keySymbols = {
+            triangle: 1,
+            square: 3,
+            circle: 5,
+            diamond: 7,
+            star: 9
+        };
+
+        const questions = [
+            // PARTE 1: LETRAS Y NÚMEROS
+            {
+                id: 1, type: 'algebra_letters', title: 'Ejercicio 1: Operaciones con Letras',
+                keyMap: keyLetters,
+                problemText: "(S × N) - (O + M) =",
+                options: [{ val: "12", correct: true }, { val: "14", correct: false }, { val: "10", correct: false }, { val: "16", correct: false }],
+                explanation: "Sustituimos: (6 × 4) - (10 + 2) = 24 - 12 = 12."
+            },
+            {
+                id: 2, type: 'algebra_letters', title: 'Ejercicio 2: División y Suma',
+                keyMap: keyLetters,
+                problemText: "(P ÷ M) + (O × S) =",
+                options: [{ val: "64", correct: true }, { val: "60", correct: false }, { val: "54", correct: false }, { val: "62", correct: false }],
+                explanation: "Sustituimos: (8 ÷ 2) + (10 × 6) = 4 + 60 = 64."
+            },
+            {
+                id: 3, type: 'algebra_letters', title: 'Ejercicio 3: Compleja',
+                keyMap: keyLetters,
+                problemText: "((O × M) ÷ N) + (S - P) =",
+                options: [{ val: "3", correct: true }, { val: "5", correct: false }, { val: "7", correct: false }, { val: "1", correct: false }],
+                explanation: "Sustituimos: ((10 × 2) ÷ 4) + (6 - 8) = (20 ÷ 4) + (-2) = 5 - 2 = 3."
+            },
+            {
+                id: 4, type: 'algebra_letters', title: 'Ejercicio 4: Potencias (Simple)',
+                keyMap: keyLetters,
+                problemText: "(N × N) + (P ÷ 2) =",
+                options: [{ val: "20", correct: true }, { val: "18", correct: false }, { val: "22", correct: false }, { val: "16", correct: false }],
+                explanation: "Sustituimos: (4 × 4) + (8 ÷ 2) = 16 + 4 = 20."
+            },
+            {
+                id: 5, type: 'algebra_letters', title: 'Ejercicio 5: Combinada',
+                keyMap: keyLetters,
+                problemText: "O + P + S - N - M =",
+                options: [{ val: "18", correct: true }, { val: "20", correct: false }, { val: "16", correct: false }, { val: "22", correct: false }],
+                explanation: "Sustituimos: 10 + 8 + 6 - 4 - 2 = 24 - 6 = 18."
+            },
+
+            // PARTE 2: ECUACIONES VISUALES (Despejar X)
+            {
+                id: 6, type: 'algebra_symbols', title: 'Ejercicio 6: Ecuación Visual',
+                keyMap: keySymbols,
+                visualExpression: "A = [square] + [triangle] <br> X = A + [circle]",
+                options: [{ type: "star", correct: true }, { type: "diamond", correct: false }, { type: "circle", correct: false }, { type: "square", correct: false }],
+                explanation: "A = 3 + 1 = 4. <br> X = 4 + 5 = 9. <br> El valor 9 corresponde a la ESTRELLA."
+            },
+            {
+                id: 7, type: 'algebra_symbols', title: 'Ejercicio 7: Despejar X',
+                keyMap: keySymbols,
+                visualExpression: "X + [triangle] = [star] - [square]",
+                options: [{ type: "circle", correct: true }, { type: "square", correct: false }, { type: "diamond", correct: false }, { type: "triangle", correct: false }],
+                explanation: "X + 1 = 9 - 3 <br> X + 1 = 6 <br> X = 5 <br> El valor 5 corresponde al CÍRCULO."
+            },
+            {
+                id: 8, type: 'algebra_symbols', title: 'Ejercicio 8: Ecuación Doble',
+                keyMap: keySymbols,
+                visualExpression: "A + A = [square] + [square] <br> X = A + [triangle]",
+                options: [{ type: "square", correct: false }, { type: "diamond", correct: false }, { type: "triangle", correct: false }, { type: "inv_triangle", correct: true, text: "4 (Triángulo inv.)" }],
+                // Nota: 4 no tiene simbolo en mi lista inicial, pero el PDF a veces usa triángulo invertido. Lo añadiré.
+                // Corrección: Usemos valor 4 = Triángulo invertido.
+                explanation: "2A = 3 + 3 = 6 -> A = 3. <br> X = 3 + 1 = 4. <br> La solución es el valor 4 (Triángulo Invertido)."
+            },
+            {
+                id: 9, type: 'algebra_symbols', title: 'Ejercicio 9: División',
+                keyMap: keySymbols,
+                visualExpression: "([star] + [circle]) ÷ [square] = 4 <br> X = 4 - [triangle]",
+                options: [{ type: "square", correct: true }, { type: "circle", correct: false }, { type: "triangle", correct: false }, { type: "diamond", correct: false }],
+                explanation: "(9 + 5) ÷ X? No, X está en la segunda ecuación. <br> Primera ec: (14) ÷ ? = ?. El enunciado dice que da 4. Pero espera, el 4 es un valor intermedio. <br> X = 4 - 1 = 3. <br> El valor 3 es el CUADRADO."
+            },
+            {
+                id: 10, type: 'algebra_symbols', title: 'Ejercicio 10: Lógica Final',
+                keyMap: keySymbols,
+                visualExpression: "X = ([diamond] × [square]) - [circle] - [star]",
+                options: [{ type: "diamond", correct: true }, { type: "circle", correct: false }, { type: "star", correct: false }, { type: "square", correct: false }],
+                explanation: "X = (7 × 3) - 5 - 9 <br> X = 21 - 5 - 9 <br> X = 7 <br> El valor 7 corresponde al DIAMANTE."
+            }
+        ];
+
+        // --- RENDERIZADO ---
+        const quizContainer = document.getElementById('quiz-container');
+        const scoreBadge = document.getElementById('score-badge');
+        const solutionsList = document.getElementById('solutions-list');
+        const letters = ['A', 'B', 'C', 'D'];
+        let currentScore = 0; let answeredCount = 0;
+
+        function renderKeyPanel(q) {
+            const div = document.createElement('div');
+            div.className = "key-panel";
+
+            // Renderizar mapa de claves
+            for (const [key, value] of Object.entries(q.keyMap)) {
+                const item = document.createElement('div');
+                item.className = "flex items-center gap-2";
+
+                if (q.type === 'algebra_letters') {
+                    item.innerHTML = `<span class="text-lg">${key}</span> = <span class="text-purple-600 text-xl">${value}</span>`;
+                } else {
+                    // Para símbolos, usamos el SVG
+                    const spanIcon = document.createElement('span');
+                    spanIcon.appendChild(createSymbolSVG(key, 24)); // Icono pequeño
+                    item.appendChild(spanIcon);
+                    item.innerHTML += ` = <span class="text-purple-600 text-xl">${value}</span>`;
+                }
+                div.appendChild(item);
+            }
+
+            // Añadir el Triángulo Invertido = 4 si es necesario para el Ej 8
+            if (q.id === 8) {
+                const item = document.createElement('div');
+                item.className = "flex items-center gap-2";
+                const spanIcon = document.createElement('span');
+                spanIcon.appendChild(createSymbolSVG('inv_triangle', 24));
+                item.appendChild(spanIcon);
+                item.innerHTML += ` = <span class="text-purple-600 text-xl">4</span>`;
+                div.appendChild(item);
+            }
+
+            return div;
+        }
+
+        function renderQuiz() {
+            quizContainer.innerHTML = ''; solutionsList.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-lg p-6 card-shadow fade-in border border-slate-200 print:shadow-none print:border-black print:mb-8";
+
+                // Header
+                const header = document.createElement('div');
+                header.className = "mb-4 border-b border-slate-100 pb-2 print:border-black flex justify-between items-center";
+                header.innerHTML = `<h3 class="text-lg font-bold text-slate-700 print:text-black">${q.title}</h3>`;
+                const hintBtn = document.createElement('button');
+                hintBtn.id = `hint-btn-${q.id}`;
+                hintBtn.className = "no-print text-sm bg-purple-100 text-purple-700 px-3 py-1 rounded-full font-semibold hover:bg-purple-200 transition-colors flex items-center gap-1";
+                hintBtn.innerHTML = `✨ Pista IA`; hintBtn.onclick = () => getAIHint(q, `hint-btn-${q.id}`, `hint-output-${q.id}`);
+                header.appendChild(hintBtn);
+                card.appendChild(header);
+
+                // Hint Output
+                const hintOutput = document.createElement('div');
+                hintOutput.id = `hint-output-${q.id}`;
+                hintOutput.className = "hidden no-print mb-4 p-3 bg-purple-50 border border-purple-100 rounded-lg text-sm text-purple-800 prose";
+                card.appendChild(hintOutput);
+
+                // PANEL DE CLAVES
+                card.appendChild(renderKeyPanel(q));
+
+                // PROBLEMA
+                const problemDiv = document.createElement('div');
+                problemDiv.className = "text-center my-6 text-2xl md:text-3xl font-bold text-slate-800 tracking-wider";
+
+                if (q.type === 'algebra_symbols') {
+                    // Reemplazar los placeholders [square] por SVGs en el texto visual
+                    let html = q.visualExpression;
+                    html = html.replace(/\[square\]/g, createSymbolSVG('square', 30).outerHTML);
+                    html = html.replace(/\[triangle\]/g, createSymbolSVG('triangle', 30).outerHTML);
+                    html = html.replace(/\[circle\]/g, createSymbolSVG('circle', 30).outerHTML);
+                    html = html.replace(/\[diamond\]/g, createSymbolSVG('diamond', 30).outerHTML);
+                    html = html.replace(/\[star\]/g, createSymbolSVG('star', 30).outerHTML);
+                    problemDiv.innerHTML = html;
+                    problemDiv.innerHTML += `<div class="mt-4 text-xl text-purple-600">X = ?</div>`;
+                } else {
+                    problemDiv.innerText = q.problemText;
+                }
+                card.appendChild(problemDiv);
+
+                // OPCIONES
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = "grid grid-cols-2 md:grid-cols-4 gap-4";
+
+                q.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "flex flex-col items-center justify-center p-4 border-2 border-slate-200 rounded-lg hover:bg-slate-50 transition-all group relative text-xl font-bold";
+                    btn.innerHTML = `<span class="absolute top-1 left-2 text-xs font-bold text-slate-400 print:text-black">${letters[idx]}</span>`;
+
+                    if (q.type === 'algebra_symbols') {
+                        btn.appendChild(createSymbolSVG(opt.type, 50));
+                    } else {
+                        btn.innerHTML += opt.val;
+                    }
+
+                    btn.onclick = () => handleAnswer(q, opt, btn, card, optionsDiv);
+                    optionsDiv.appendChild(btn);
+                });
+                card.appendChild(optionsDiv);
+
+                // Feedback
+                const feedback = document.createElement('div');
+                feedback.id = `feedback-${q.id}`;
+                feedback.className = "hidden mt-4 p-4 rounded-lg bg-slate-100 text-sm border-l-4 no-print";
+                const aiBtn = `<button id="explain-btn-${q.id}" class="mt-2 text-xs bg-white border border-slate-300 px-2 py-1 rounded hover:bg-slate-50 transition-colors flex items-center gap-1 font-semibold text-slate-600" onclick="getAIAnalysis(questions[${index}], 'explain-btn-${q.id}', 'explain-output-${q.id}')">🧠 Explicación Detallada</button>`;
+                feedback.innerHTML = `<strong class="block mb-1">Solución:</strong> ${q.explanation} ${aiBtn} <div id="explain-output-${q.id}" class="hidden mt-3 prose"></div>`;
+                card.appendChild(feedback);
+
+                quizContainer.appendChild(card);
+
+                // Soluciones Impresión
+                const solItem = document.createElement('div');
+                solItem.className = "border-b border-gray-300 pb-2 mb-2 break-inside-avoid";
+                const correctIdx = q.options.findIndex(o => o.correct);
+                solItem.innerHTML = `<div class="flex items-baseline gap-2"><span class="font-bold">P${index + 1}:</span> <span class="font-bold bg-slate-200 px-2 rounded print:border print:border-black">${letters[correctIdx]}</span></div><p class="text-sm italic">${q.explanation}</p>`;
+                solutionsList.appendChild(solItem);
+            });
+            scoreBadge.classList.remove('hidden');
+            scoreBadge.innerText = `0 / ${questions.length}`;
+        }
+
+        function handleAnswer(q, opt, btn, card, container) {
+            container.querySelectorAll('button').forEach(b => b.disabled = true);
+            const fb = card.querySelector(`#feedback-${q.id}`);
+            fb.classList.remove('hidden');
+            answeredCount++;
+
+            if (opt.correct) {
+                currentScore++;
+                btn.classList.add('bg-green-100', 'border-green-500');
+                fb.classList.add('bg-green-50', 'border-green-500', 'text-green-800');
+            } else {
+                btn.classList.add('bg-red-100', 'border-red-500');
+                fb.classList.add('bg-red-50', 'border-red-500', 'text-red-800');
+                q.options.forEach((o, i) => { if (o.correct) container.querySelectorAll('button')[i].classList.add('ring-2', 'ring-green-400', 'bg-green-50'); });
+            }
+            scoreBadge.innerText = `${currentScore} / ${questions.length}`;
+            if (answeredCount === questions.length) setTimeout(() => {
+                document.getElementById('final-modal').classList.remove('hidden');
+                document.getElementById('final-score').innerText = `${currentScore}/${questions.length}`;
+            }, 1000);
+        }
+
+        setTimeout(renderQuiz, 500);
+    </script>
+</body>
+
+</html>

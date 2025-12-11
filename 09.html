@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Psicotécnico: Ecuaciones Visuales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .shape-stroke {
+            stroke: #1e293b;
+            stroke-width: 2.5;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .shape-fill {
+            fill: #e2e8f0;
+            stroke: #1e293b;
+            stroke-width: 2;
+        }
+
+        .shape-fill-dark {
+            fill: #334155;
+            stroke: none;
+        }
+
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card-shadow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .equation-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #334155;
+            flex-wrap: wrap;
+        }
+
+        .operator {
+            color: #64748b;
+            font-family: monospace;
+            font-weight: 900;
+        }
+
+        .result-val {
+            color: #0f172a;
+        }
+
+        .prose p {
+            margin-bottom: 0.5em;
+        }
+
+        .prose strong {
+            color: #ea580c;
+        }
+
+        @media print {
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .card-shadow {
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+                break-inside: avoid;
+            }
+
+            #quiz-container {
+                max-width: 100% !important;
+            }
+
+            button {
+                border: 1px solid #000 !important;
+                background: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-20 print:bg-white print:pb-0">
+
+    <header
+        class="bg-orange-900 text-white p-6 shadow-lg mb-8 sticky top-0 z-50 print:static print:bg-white print:text-black print:border-b-2 print:border-black">
+        <div class="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight flex items-center gap-2">
+                    Razonamiento Abstracto 10
+                    <span
+                        class="bg-orange-500 text-white text-xs px-2 py-1 rounded-full uppercase tracking-wider font-bold">Ecuaciones
+                        Visuales</span>
+                </h1>
+                <p class="text-orange-200 text-sm mt-1 print:text-slate-600">Calcula el valor numérico de las figuras
+                </p>
+            </div>
+
+            <div class="flex gap-4 items-center flex-wrap justify-center">
+                <button id="config-btn" onclick="configureApiKey()"
+                    class="no-print text-sm bg-orange-800 hover:bg-orange-700 text-white px-3 py-1 rounded transition-colors flex items-center gap-2 border border-orange-700">
+                    <span id="key-status" class="w-2 h-2 rounded-full bg-red-400"></span>
+                    Configurar API
+                </button>
+
+                <button onclick="window.print()"
+                    class="no-print flex items-center gap-2 bg-white text-orange-900 px-4 py-2 rounded-lg font-bold hover:bg-orange-50 transition-colors shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                        </path>
+                    </svg>
+                    Imprimir
+                </button>
+
+                <div id="score-badge"
+                    class="no-print bg-orange-500 text-white px-4 py-2 rounded-full font-bold shadow-md hidden">
+                    0 / 10
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 space-y-8 print:max-w-full print:px-0">
+        <!-- Instrucciones -->
+        <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-orange-500 print:border-black">
+            <h3 class="font-bold text-lg mb-2">Instrucciones:</h3>
+            <p class="text-sm">
+                En cada ejercicio se presentan una o varias igualdades con símbolos.
+                Su tarea es deducir el valor numérico de cada símbolo para hallar el resultado de la última operación
+                (la que tiene el signo de interrogación <strong>?</strong>).
+            </p>
+        </div>
+
+        <div id="quiz-container" class="space-y-8">
+            <div class="text-center py-20 no-print">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-900 mx-auto"></div>
+                <p class="mt-4 text-slate-600">Generando ecuaciones...</p>
+            </div>
+        </div>
+
+        <div id="solutions-section" class="hidden print:block print-break-before">
+            <h2 class="text-2xl font-bold mb-6 border-b-2 border-black pb-2">Solucionario</h2>
+            <div id="solutions-list" class="grid grid-cols-1 gap-4"></div>
+        </div>
+    </main>
+
+    <div id="final-modal"
+        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4 no-print">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full shadow-2xl text-center transform scale-95 transition-transform duration-300"
+            id="modal-content">
+            <div
+                class="w-16 h-16 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold mb-2">¡Test Finalizado!</h2>
+            <div class="text-4xl font-black text-slate-800 mb-6" id="final-score">0/10</div>
+            <p id="final-message" class="mb-6 text-sm font-medium text-slate-500"></p>
+            <button onclick="location.reload()"
+                class="w-full bg-orange-900 text-white py-3 rounded-lg font-bold hover:bg-orange-800 transition-colors">Nuevo
+                Intento</button>
+        </div>
+    </div>
+
+    <script>
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        let apiKey = localStorage.getItem("gemini_api_key") || "";
+
+        document.addEventListener('DOMContentLoaded', updateKeyStatus);
+
+        function updateKeyStatus() {
+            const statusDot = document.getElementById('key-status');
+            const configBtn = document.getElementById('config-btn');
+            if (apiKey && apiKey.startsWith("AIza")) {
+                statusDot.classList.replace('bg-red-400', 'bg-green-400');
+                configBtn.title = "API Key activa";
+            } else {
+                statusDot.classList.replace('bg-green-400', 'bg-red-400');
+                configBtn.title = "API Key no configurada";
+            }
+        }
+
+        async function configureApiKey() {
+            const key = prompt("Introduce tu Gemini API Key:", "");
+            if (key) {
+                if (key.trim().startsWith("AIza")) {
+                    apiKey = key.trim();
+                    localStorage.setItem("gemini_api_key", apiKey);
+                    alert("✅ API Key guardada.");
+                    updateKeyStatus();
+                } else { alert("⚠️ Clave no válida."); }
+            } else if (key === "") {
+                if (confirm("¿Borrar API Key?")) {
+                    apiKey = "";
+                    localStorage.removeItem("gemini_api_key");
+                    updateKeyStatus();
+                }
+            }
+        }
+
+        async function callGemini(promptText) {
+            if (!apiKey) { configureApiKey(); if (!apiKey) return "⚠️ Requiere API Key."; }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                });
+                const data = await response.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text || "Error en respuesta.";
+            } catch (error) { return "Error de conexión."; }
+        }
+
+        async function getAIHint(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+            btn.disabled = true; btn.innerHTML = `✨ Pensando...`;
+            output.classList.remove('hidden'); output.innerHTML = "<em>Consultando a la IA...</em>";
+
+            // Convertir la estructura visual a texto para el prompt
+            const eqText = question.equations.map(eq => eq.map(p => p.type ? `[${p.type}]` : p).join(' ')).join('; ');
+
+            const prompt = `Actúa como profesor de matemáticas. Da una pista para resolver este sistema de ecuaciones visuales:
+            Sistema: "${eqText}".
+            Solución: ${question.explanation}.
+            No des la respuesta final. Di por qué ecuación empezar o qué valor deducir primero.`;
+
+            output.innerHTML = marked.parse(await callGemini(prompt));
+            btn.innerHTML = `✨ Pista IA`; btn.disabled = false;
+        }
+
+        async function getAIAnalysis(question, btnId, outputId) {
+            const btn = document.getElementById(btnId);
+            const output = document.getElementById(outputId);
+            btn.disabled = true; btn.innerHTML = `🧠 Analizando...`;
+            output.classList.remove('hidden'); output.innerHTML = "<em>Redactando explicación...</em>";
+
+            const eqText = question.equations.map(eq => eq.map(p => p.type ? `[${p.type}]` : p).join(' ')).join('; ');
+
+            const prompt = `Explica paso a paso cómo resolver este ejercicio psicotécnico:
+            Sistema: "${eqText}".
+            Solución: ${question.explanation}.
+            Muestra los cálculos intermedios sustituyendo los símbolos por sus valores numéricos.`;
+
+            output.innerHTML = marked.parse(await callGemini(prompt));
+            btn.innerHTML = `✨ Explicación Detallada`; btn.disabled = false;
+        }
+
+        // --- MOTOR GRÁFICO DE SÍMBOLOS (SVG) ---
+        function createSymbolSVG(type, size = 40) {
+            const svg = document.createElementNS(SVG_NS, "svg");
+            svg.setAttribute("width", size); svg.setAttribute("height", size); svg.setAttribute("viewBox", "0 0 100 100");
+            svg.classList.add("inline-block", "align-middle");
+
+            const f = "shape-fill";
+
+            if (type === 'circle') { const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx", "50"); c.setAttribute("cy", "50"); c.setAttribute("r", "40"); c.classList.add(f); svg.appendChild(c); }
+            else if (type === 'square') { const r = document.createElementNS(SVG_NS, "rect"); r.setAttribute("x", "10"); r.setAttribute("y", "10"); r.setAttribute("width", "80"); r.setAttribute("height", "80"); r.classList.add(f); svg.appendChild(r); }
+            else if (type === 'triangle') { const p = document.createElementNS(SVG_NS, "polygon"); p.setAttribute("points", "50,10 90,90 10,90"); p.classList.add(f); svg.appendChild(p); }
+            else if (type === 'diamond') { const p = document.createElementNS(SVG_NS, "polygon"); p.setAttribute("points", "50,10 90,50 50,90 10,50"); p.classList.add(f); svg.appendChild(p); }
+            else if (type === 'star') { const p = document.createElementNS(SVG_NS, "polygon"); p.setAttribute("points", "50,5 61,35 95,35 68,57 79,91 50,70 21,91 32,57 5,35 39,35"); p.classList.add(f); svg.appendChild(p); }
+            else if (type === 'pentagon') { const p = document.createElementNS(SVG_NS, "polygon"); p.setAttribute("points", "50,5 95,40 80,95 20,95 5,40"); p.classList.add(f); svg.appendChild(p); }
+
+            return svg;
+        }
+
+        // --- DATOS DE LAS PREGUNTAS ---
+        const questions = [
+            {
+                id: 1,
+                title: 'Ejercicio 1',
+                equations: [
+                    [{ type: 'triangle' }, '+', { type: 'triangle' }, '=', '8'],
+                    [{ type: 'triangle' }, '+', { type: 'square' }, '=', '10'],
+                    ['Hallar', { type: 'square' }, '=', '?']
+                ],
+                options: [{ val: "4", correct: false }, { val: "6", correct: true }, { val: "8", correct: false }, { val: "10", correct: false }],
+                explanation: "De la 1ª ec: 2 Triángulos = 8 -> Triángulo = 4. De la 2ª ec: 4 + Cuadrado = 10 -> Cuadrado = 6."
+            },
+            {
+                id: 2,
+                title: 'Ejercicio 2',
+                equations: [
+                    [{ type: 'circle' }, '+', { type: 'circle' }, '+', { type: 'circle' }, '=', '15'],
+                    [{ type: 'circle' }, '-', { type: 'diamond' }, '=', '2'],
+                    ['Hallar', { type: 'diamond' }, '=', '?']
+                ],
+                options: [{ val: "3", correct: true }, { val: "5", correct: false }, { val: "2", correct: false }, { val: "7", correct: false }],
+                explanation: "1ª ec: 3 Círculos = 15 -> Círculo = 5. 2ª ec: 5 - Diamante = 2 -> Diamante = 3."
+            },
+            {
+                id: 3,
+                title: 'Ejercicio 3',
+                equations: [
+                    [{ type: 'square' }, '+', { type: 'triangle' }, '=', '12'],
+                    [{ type: 'square' }, '=', { type: 'triangle' }, '+', { type: 'triangle' }],
+                    ['Hallar', { type: 'square' }, '=', '?']
+                ],
+                options: [{ val: "4", correct: false }, { val: "6", correct: false }, { val: "8", correct: true }, { val: "10", correct: false }],
+                explanation: "Sustituyendo Cuadrado por 2 Triángulos en la 1ª ec: (2T) + T = 12 -> 3T = 12 -> Triángulo = 4. Entonces Cuadrado = 4 + 4 = 8."
+            },
+            {
+                id: 4,
+                title: 'Ejercicio 4',
+                equations: [
+                    ['2', { type: 'triangle' }, '+', { type: 'square' }, '=', '14'],
+                    [{ type: 'square' }, '=', '6'],
+                    ['Hallar', { type: 'triangle' }, '=', '?']
+                ],
+                options: [{ val: "2", correct: false }, { val: "3", correct: false }, { val: "4", correct: true }, { val: "5", correct: false }],
+                explanation: "Sustituyendo Cuadrado: 2T + 6 = 14 -> 2T = 8 -> Triángulo = 4."
+            },
+            {
+                id: 5,
+                title: 'Ejercicio 5',
+                equations: [
+                    [{ type: 'diamond' }, '+', { type: 'diamond' }, '=', { type: 'circle' }],
+                    [{ type: 'circle' }, '+', { type: 'diamond' }, '=', '12'],
+                    ['Hallar', { type: 'circle' }, '=', '?']
+                ],
+                options: [{ val: "4", correct: false }, { val: "6", correct: false }, { val: "8", correct: true }, { val: "10", correct: false }],
+                explanation: "Sustituimos Círculo en la 2ª ec: (2D) + D = 12 -> 3D = 12 -> Diamante = 4. Entonces Círculo = 4 + 4 = 8."
+            },
+            {
+                id: 6,
+                title: 'Ejercicio 6',
+                equations: [
+                    [{ type: 'square' }, '+', '5', '=', '11'],
+                    [{ type: 'square' }, '+', { type: 'triangle' }, '=', '9'],
+                    ['Hallar', { type: 'triangle' }, '+', { type: 'square' }, '=', '?']
+                ],
+                options: [{ val: "6", correct: false }, { val: "9", correct: true }, { val: "12", correct: false }, { val: "3", correct: false }],
+                explanation: "1ª ec: Cuadrado = 11 - 5 = 6. 2ª ec: 6 + Triángulo = 9 -> Triángulo = 3. Hallar T + C = 3 + 6 = 9."
+            },
+            {
+                id: 7,
+                title: 'Ejercicio 7',
+                equations: [
+                    [{ type: 'triangle' }, '+', { type: 'triangle' }, '+', { type: 'triangle' }, '=', { type: 'square' }],
+                    [{ type: 'square' }, '=', '12'],
+                    ['Hallar', { type: 'triangle' }, '=', '?']
+                ],
+                options: [{ val: "3", correct: false }, { val: "4", correct: true }, { val: "6", correct: false }, { val: "2", correct: false }],
+                explanation: "Si Cuadrado es 12, entonces 3 Triángulos = 12 -> Triángulo = 4."
+            },
+            {
+                id: 8,
+                title: 'Ejercicio 8',
+                equations: [
+                    [{ type: 'circle' }, '+', { type: 'square' }, '=', '20'],
+                    [{ type: 'circle' }, '=', { type: 'square' }, '+', '4'],
+                    ['Hallar', { type: 'circle' }, '=', '?']
+                ],
+                options: [{ val: "8", correct: false }, { val: "10", correct: false }, { val: "12", correct: true }, { val: "14", correct: false }],
+                explanation: "Sustituimos Círculo en la 1ª: (C + 4) + C = 20 (ERROR, C es C+4, quería decir sustituir C). (Cuadrado+4) + Cuadrado = 20 -> 2Cuadrados = 16 -> Cuadrado = 8. Círculo = 8 + 4 = 12."
+            },
+            {
+                id: 9,
+                title: 'Ejercicio 9',
+                equations: [
+                    [{ type: 'triangle' }, 'x', { type: 'square' }, '=', '24'],
+                    [{ type: 'square' }, '=', '6'],
+                    ['Hallar', { type: 'triangle' }, '=', '?']
+                ],
+                options: [{ val: "2", correct: false }, { val: "3", correct: false }, { val: "4", correct: true }, { val: "6", correct: false }],
+                explanation: "T x 6 = 24 -> T = 24 / 6 = 4."
+            },
+            {
+                id: 10,
+                title: 'Ejercicio 10',
+                equations: [
+                    [{ type: 'square' }, '+', { type: 'square' }, '=', '10'],
+                    [{ type: 'triangle' }, '+', { type: 'triangle' }, '=', '8'],
+                    [{ type: 'diamond' }, '+', { type: 'diamond' }, '=', '6'],
+                    ['Hallar', { type: 'square' }, '+', { type: 'triangle' }, '+', { type: 'diamond' }, '=', '?']
+                ],
+                options: [{ val: "10", correct: false }, { val: "12", correct: true }, { val: "14", correct: false }, { val: "24", correct: false }],
+                explanation: "Cuadrado = 5. Triángulo = 4. Diamante = 3. Suma: 5 + 4 + 3 = 12."
+            }
+        ];
+
+        // --- RENDERIZADO ---
+        const quizContainer = document.getElementById('quiz-container');
+        const scoreBadge = document.getElementById('score-badge');
+        const solutionsList = document.getElementById('solutions-list');
+        const letters = ['A', 'B', 'C', 'D'];
+        let currentScore = 0; let answeredCount = 0;
+
+        function renderEquation(eqData) {
+            const div = document.createElement('div');
+            div.className = "equation-row";
+
+            eqData.forEach(part => {
+                const span = document.createElement('span');
+                if (typeof part === 'object' && part.type) {
+                    span.appendChild(createSymbolSVG(part.type, 40));
+                } else if (['+', '-', '=', 'x'].includes(part)) {
+                    span.className = "operator";
+                    span.innerText = part;
+                } else {
+                    span.className = "result-val";
+                    span.innerText = part;
+                }
+                div.appendChild(span);
+            });
+            return div;
+        }
+
+        function renderQuiz() {
+            quizContainer.innerHTML = ''; solutionsList.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-lg p-6 card-shadow fade-in border border-slate-200 print:shadow-none print:border-black print:mb-8";
+
+                // Header
+                const header = document.createElement('div');
+                header.className = "mb-4 border-b border-slate-100 pb-2 print:border-black flex justify-between items-center";
+                header.innerHTML = `<h3 class="text-lg font-bold text-slate-700 print:text-black">${q.title}</h3>`;
+                const hintBtn = document.createElement('button');
+                hintBtn.id = `hint-btn-${q.id}`;
+                hintBtn.className = "no-print text-sm bg-orange-100 text-orange-700 px-3 py-1 rounded-full font-semibold hover:bg-orange-200 transition-colors flex items-center gap-1";
+                hintBtn.innerHTML = `✨ Pista IA`; hintBtn.onclick = () => getAIHint(q, `hint-btn-${q.id}`, `hint-output-${q.id}`);
+                header.appendChild(hintBtn);
+                card.appendChild(header);
+
+                // Hint Output
+                const hintOutput = document.createElement('div');
+                hintOutput.id = `hint-output-${q.id}`;
+                hintOutput.className = "hidden no-print mb-4 p-3 bg-orange-50 border border-orange-100 rounded-lg text-sm text-orange-800 prose";
+                card.appendChild(hintOutput);
+
+                // ECUACIONES
+                const eqContainer = document.createElement('div');
+                eqContainer.className = "my-6 p-4 bg-slate-50 rounded-lg border border-slate-200 print:bg-white print:border-0";
+                q.equations.forEach(eq => {
+                    eqContainer.appendChild(renderEquation(eq));
+                });
+                card.appendChild(eqContainer);
+
+                // OPCIONES
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = "grid grid-cols-2 md:grid-cols-4 gap-4";
+
+                q.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "flex flex-col items-center justify-center p-4 border-2 border-slate-200 rounded-lg hover:bg-slate-50 transition-all group relative text-xl font-bold text-slate-700";
+                    btn.innerHTML = `<span class="absolute top-1 left-2 text-xs font-bold text-slate-400 print:text-black">${letters[idx]}</span>${opt.val}`;
+
+                    btn.onclick = () => handleAnswer(q, opt, btn, card, optionsDiv);
+                    optionsDiv.appendChild(btn);
+                });
+                card.appendChild(optionsDiv);
+
+                // Feedback
+                const feedback = document.createElement('div');
+                feedback.id = `feedback-${q.id}`;
+                feedback.className = "hidden mt-4 p-4 rounded-lg bg-slate-100 text-sm border-l-4 no-print";
+                const aiBtn = `<button id="explain-btn-${q.id}" class="mt-2 text-xs bg-white border border-slate-300 px-2 py-1 rounded hover:bg-slate-50 transition-colors flex items-center gap-1 font-semibold text-slate-600" onclick="getAIAnalysis(questions[${index}], 'explain-btn-${q.id}', 'explain-output-${q.id}')">🧠 Explicación Detallada</button>`;
+                feedback.innerHTML = `<strong class="block mb-1">Solución:</strong> ${q.explanation} ${aiBtn} <div id="explain-output-${q.id}" class="hidden mt-3 prose"></div>`;
+                card.appendChild(feedback);
+
+                quizContainer.appendChild(card);
+
+                // Soluciones Impresión
+                const solItem = document.createElement('div');
+                solItem.className = "border-b border-gray-300 pb-2 mb-2 break-inside-avoid";
+                const correctIdx = q.options.findIndex(o => o.correct);
+                solItem.innerHTML = `<div class="flex items-baseline gap-2"><span class="font-bold">P${index + 1}:</span> <span class="font-bold bg-slate-200 px-2 rounded print:border print:border-black">${letters[correctIdx]}</span></div><p class="text-sm italic">${q.explanation}</p>`;
+                solutionsList.appendChild(solItem);
+            });
+            scoreBadge.classList.remove('hidden');
+            scoreBadge.innerText = `0 / ${questions.length}`;
+        }
+
+        function handleAnswer(q, opt, btn, card, container) {
+            container.querySelectorAll('button').forEach(b => b.disabled = true);
+            const fb = card.querySelector(`#feedback-${q.id}`);
+            fb.classList.remove('hidden');
+            answeredCount++;
+
+            if (opt.correct) {
+                currentScore++;
+                btn.classList.add('bg-green-100', 'border-green-500');
+                fb.classList.add('bg-green-50', 'border-green-500', 'text-green-800');
+            } else {
+                btn.classList.add('bg-red-100', 'border-red-500');
+                fb.classList.add('bg-red-50', 'border-red-500', 'text-red-800');
+                q.options.forEach((o, i) => { if (o.correct) container.querySelectorAll('button')[i].classList.add('ring-2', 'ring-green-400', 'bg-green-50'); });
+            }
+            scoreBadge.innerText = `${currentScore} / ${questions.length}`;
+            if (answeredCount === questions.length) setTimeout(() => {
+                document.getElementById('final-modal').classList.remove('hidden');
+                document.getElementById('final-score').innerText = `${currentScore}/${questions.length}`;
+            }, 1000);
+        }
+
+        setTimeout(renderQuiz, 500);
+    </script>
+</body>
+
+</html>
